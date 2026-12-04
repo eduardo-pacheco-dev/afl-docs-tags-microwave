@@ -46,7 +46,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 22 |
+| Versão | 23 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -124,12 +124,13 @@ Cada registro representa um enlace e gera **dois crachás**:
   branco, o crachá da Ponta B usa os valores da Ponta A.
 - A pré-visualização tem abas **Ponta A** e **Ponta B**.
 - O botão **Imprimir A e B** imprime as duas pontas lado a lado em A4 paisagem.
-- A exportação Excel gera duas abas: **Ponta A** e **Ponta B**.
+- A exportação Excel gera **uma única aba “Ponta A e B”**, com as duas pontas
+  uma abaixo da outra, cada uma com sua própria linha de corte.
 
 ## Exportação para Excel
 
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
-  com duas abas (**Ponta A** e **Ponta B**) em formato técnico, com bordas,
+  com **Ponta A e Ponta B na mesma aba**, em formato técnico, com bordas,
   células mescladas, logos, alimentação redundante, todos os canais e dados
   de enlace/antena/rede.
 - **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
