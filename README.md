@@ -43,7 +43,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 8 |
+| Versão | 9 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -110,9 +110,6 @@ estiver vazia.
 
 ## Exportação para Excel
 
-- **Lista filtrada:** botão **Exportar Excel** na barra de ferramentas gera uma
-  planilha `.xlsx` com todos os registros visíveis, cabeçalho estilizado,
-  painel congelado e autofiltro.
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
   em formato técnico, com bordas, células mescladas, logos, alimentação
   redundante e dados de enlace/antena/rede.

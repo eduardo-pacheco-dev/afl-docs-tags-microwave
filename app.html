@@ -327,114 +327,6 @@ async function exportBadgeExcel(badge) {
   return 'xlsx';
 }
 
-async function exportListExcel(badges) {
-  const headers = [
-    'Site', 'Equipamento', 'Serial Number', 'TRIB', 'Painel Ethernet', 'Direção',
-    'Modulação', 'Distância do Enlace', 'Polarização', 'Canal 1 TX (MHz)',
-    'Canal 1 RX (MHz)', 'Altura da Antena', 'Potência TX (dBm)', 'Comprimento do Cabo',
-    'Potência RX (dBm)', 'Modelo da Antena', 'Azimute', 'IP Local', 'IP Remoto',
-    'Máscara', 'Gateway', 'Fabricante', 'Integradora', 'Operadora',
-    'Fonte A', 'Via A', 'Disjuntor A', 'Fonte B', 'Via B', 'Disjuntor B',
-    'Observações', 'Criado em', 'Atualizado em',
-  ];
-
-  const rows = badges.map((badge) => [
-    badge.site || '',
-    badge.equipment || '',
-    badge.serial || '',
-    badge.trib || '',
-    badge.panelEthernet || '',
-    badge.direction || '',
-    badge.modulation || '',
-    badge.linkDistance || '',
-    badge.polarization || '',
-    badge.channelTx || '',
-    badge.channelRx || '',
-    badge.antennaHeight || '',
-    badge.txPower || '',
-    badge.cableLength || '',
-    badge.rxPower || '',
-    badge.antennaModel || '',
-    badge.azimuth || '',
-    badge.ip || '',
-    badge.gateway || '',
-    badge.netmask || '',
-    badge.networkGateway || '',
-    badge.manufacturer || '',
-    badge.integrator || '',
-    badge.operator || '',
-    badge.powerA || '',
-    badge.viaA || '',
-    badge.breakerA || '',
-    badge.powerB || '',
-    badge.viaB || '',
-    badge.breakerB || '',
-    badge.notes || '',
-    formatDateTime(badge.createdAt),
-    formatDateTime(badge.updatedAt),
-  ]);
-
-  const stamp = new Date().toISOString().slice(0, 10);
-  const filename = 'crachas-microwave-' + stamp + '.xlsx';
-
-  if (typeof ExcelJS === 'undefined') {
-    downloadCsv([headers, ...rows], filename);
-    return 'csv';
-  }
-
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Microwave Tags';
-  workbook.created = new Date();
-
-  const worksheet = workbook.addWorksheet('Crachás', {
-    views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
-    pageSetup: {
-      paperSize: 9,
-      orientation: 'landscape',
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-    },
-  });
-
-  worksheet.addRow(headers);
-  rows.forEach((row) => worksheet.addRow(row));
-
-  worksheet.getRow(1).height = 30;
-  worksheet.getRow(1).eachCell((cell) => {
-    cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF161616' } };
-    cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-    cell.border = excelBorder('FF161616');
-  });
-
-  for (let row = 2; row <= rows.length + 1; row += 1) {
-    worksheet.getRow(row).height = 18;
-    worksheet.getRow(row).eachCell((cell) => {
-      cell.font = { name: 'Arial', size: 9, color: { argb: 'FF161616' } };
-      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: false };
-      cell.border = { bottom: { style: 'hair', color: { argb: 'FFD0D0D0' } } };
-    });
-  }
-
-  const widths = [
-    26, 26, 18, 12, 18, 14, 14, 18, 14, 16, 16, 16, 16, 18, 16, 26, 12,
-    16, 16, 16, 16, 16, 18, 14, 10, 10, 12, 10, 10, 12, 42, 18, 18,
-  ];
-  widths.forEach((width, index) => {
-    worksheet.getColumn(index + 1).width = width;
-  });
-
-  worksheet.autoFilter = {
-    from: { row: 1, column: 1 },
-    to: { row: 1, column: headers.length },
-  };
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
-  return 'xlsx';
-}
-
 // ---------------------------------------------------------------------------
 // Ícones (Carbon inline, 32x32)
 // ---------------------------------------------------------------------------
@@ -898,23 +790,6 @@ function App() {
     }
   }
 
-  async function handleExportList(records) {
-    if (!records.length) {
-      setToast({
-        kind: 'error',
-        title: 'Nada para exportar',
-        message: 'Nenhum registro corresponde ao filtro atual.',
-      });
-      return;
-    }
-    try {
-      const format = await exportListExcel(records);
-      exportToast(format, records.length + ' crachá(s) exportado(s) para .xlsx.');
-    } catch (error) {
-      setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
-    }
-  }
-
   const totalLabel = loading ? '…' : badges.length;
   const sitesLabel = loading ? '…' : sitesCount;
 
@@ -1020,14 +895,6 @@ function App() {
             </div>
             <div className="toolbar-side">
               <span className="result-count">{filteredBadges.length} de {badges.length} registros</span>
-              <AppButton
-                kind="tertiary"
-                icon="download"
-                onClick={() => handleExportList(filteredBadges)}
-                disabled={loading || filteredBadges.length === 0}
-              >
-                Exportar Excel
-              </AppButton>
               <AppButton kind="ghost" onClick={() => loadBadges()} disabled={loading}>Atualizar</AppButton>
             </div>
           </div>
