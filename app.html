@@ -130,7 +130,27 @@ function downloadCsv(rows, filename) {
 }
 
 function exportBadgeExcel(badge) {
-  const rows = [
+  // Aba 1: layout visual, próximo ao crachá impresso.
+  const layoutRows = [
+    ['Aviat', '', 'AFL ENGENHARIA', '', '', 'vivo'],
+    [],
+    ['SITE', '', 'EQUIPAMENTO', '', 'ALIMENTAÇÃO REDUNDANTE', ''],
+    [badge.site || '', '', badge.equipment || '', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
+    ['', '', '', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
+    [],
+    ['SERIAL NUMBER', '', 'OPERADORA', '', 'REDE', ''],
+    [badge.serial || '', '', badge.operator || '', badge.ip || '', '', ''],
+    ['', '', '', badge.gateway || '', '', ''],
+    ['', '', '', badge.netmask || '', '', ''],
+    [],
+    ['OBSERVAÇÕES', '', '', '', '', ''],
+    [badge.notes || '', '', '', '', '', ''],
+    [],
+    ['AFL ENGENHARIA', '', '', 'AVIAT', '', ''],
+  ];
+
+  // Aba 2: ficha de dados completa.
+  const dataRows = [
     ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO', '', '', ''],
     ['AFL Engenharia · Aviat · Vivo', '', '', ''],
     [],
@@ -162,14 +182,34 @@ function exportBadgeExcel(badge) {
   const filename = baseName + '.xlsx';
 
   if (typeof XLSX === 'undefined') {
-    downloadCsv(rows, filename);
+    downloadCsv(dataRows, filename);
     return 'csv';
   }
 
-  const worksheet = XLSX.utils.aoa_to_sheet(rows);
-  worksheet['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 16 }];
-  worksheet['!rows'] = [{ hpt: 26 }, { hpt: 18 }];
-  worksheet['!merges'] = [
+  const layoutSheet = XLSX.utils.aoa_to_sheet(layoutRows);
+  layoutSheet['!cols'] = [
+    { wch: 20 }, { wch: 24 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+  ];
+  layoutSheet['!rows'] = [{ hpt: 30 }, { hpt: 8 }, { hpt: 18 }, { hpt: 20 }, { hpt: 20 }, { hpt: 8 }, { hpt: 18 }, { hpt: 20 }, { hpt: 20 }, { hpt: 20 }, { hpt: 10 }, { hpt: 18 }, { hpt: 32 }];
+  layoutSheet['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
+    { s: { r: 0, c: 2 }, e: { r: 0, c: 4 } },
+    { s: { r: 2, c: 4 }, e: { r: 2, c: 5 } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: 1 } },
+    { s: { r: 6, c: 4 }, e: { r: 6, c: 5 } },
+    { s: { r: 7, c: 3 }, e: { r: 7, c: 5 } },
+    { s: { r: 8, c: 3 }, e: { r: 8, c: 5 } },
+    { s: { r: 9, c: 3 }, e: { r: 9, c: 5 } },
+    { s: { r: 11, c: 0 }, e: { r: 11, c: 5 } },
+    { s: { r: 12, c: 0 }, e: { r: 12, c: 5 } },
+    { s: { r: 14, c: 0 }, e: { r: 14, c: 2 } },
+    { s: { r: 14, c: 3 }, e: { r: 14, c: 5 } },
+  ];
+
+  const dataSheet = XLSX.utils.aoa_to_sheet(dataRows);
+  dataSheet['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 16 }];
+  dataSheet['!rows'] = [{ hpt: 26 }, { hpt: 18 }];
+  dataSheet['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
     { s: { r: 3, c: 1 }, e: { r: 3, c: 3 } },
@@ -185,7 +225,8 @@ function exportBadgeExcel(badge) {
   ];
 
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Crachá');
+  XLSX.utils.book_append_sheet(workbook, layoutSheet, 'Crachá');
+  XLSX.utils.book_append_sheet(workbook, dataSheet, 'Dados');
   XLSX.writeFile(workbook, filename, { compression: true });
   return 'xlsx';
 }
