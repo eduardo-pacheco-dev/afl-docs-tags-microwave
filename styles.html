@@ -958,6 +958,109 @@ body {
   transform: translateY(-0.35rem);
 }
 
+.badge-companies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.badge-companies > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.company-label {
+  color: #6f6f6f;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.badge-tech {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.6875rem;
+}
+
+.badge-tech col.tech-col-label {
+  width: 21%;
+}
+
+.badge-tech col.tech-col-value {
+  width: 17%;
+}
+
+.badge-tech col.tech-col-unit {
+  width: 8%;
+}
+
+.badge-tech th,
+.badge-tech td {
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #161616;
+  vertical-align: middle;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.badge-tech th {
+  background: #ededed;
+  color: #4a4a4a;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.badge-tech td {
+  color: #161616;
+  font-size: 0.6875rem;
+}
+
+.badge-tech .tech-unit {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  text-align: center;
+}
+
+.badge-tech .tech-mono {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.badge-tech .tech-center {
+  text-align: center;
+}
+
+.badge-tech .tech-section {
+  background: #dcdcdc;
+  color: #333333;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.badge-notes-block {
+  padding-top: 0.55rem;
+  border-top: 1px dashed #c6c6c6;
+}
+
+.badge-notes-block p {
+  margin: 0.15rem 0 0;
+  color: #525252;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
 .badge-main {
   display: flex;
   align-items: flex-start;
@@ -1150,6 +1253,17 @@ body {
   .badge-meta {
     grid-template-columns: 1fr;
     gap: 0.5rem;
+  }
+
+  .badge-companies {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .badge-tech th,
+  .badge-tech td {
+    padding: 0.2rem 0.25rem;
+    font-size: 0.5rem;
   }
 
   .badge-logos {

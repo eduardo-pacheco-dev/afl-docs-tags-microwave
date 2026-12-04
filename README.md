@@ -43,7 +43,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 10 |
+| Versão | 11 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -134,7 +134,8 @@ estiver vazia.
 - Listagem com busca por site, equipamento, serial, IP, operadora, disjuntor,
   TRIB, direção, modulação, antena e demais dados técnicos.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
-- Pré-visualização fiel ao crachá, com botão **Imprimir** (A4 paisagem).
+- Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
+  alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).
 - Confirmação antes de excluir e notificações de sucesso/erro.
 - Layout responsivo seguindo tokens e componentes visuais do Carbon.
 

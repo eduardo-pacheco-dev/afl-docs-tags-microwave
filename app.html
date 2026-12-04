@@ -8,13 +8,13 @@ const EMPTY_BADGE = {
   site: '',
   equipment: 'Microwave',
   serial: '',
-  manufacturer: 'Aviat',
+  manufacturer: 'Aviat Networks',
   integrator: 'AFL Engenharia',
   operator: 'Vivo',
-  powerA: 'DC-48',
+  powerA: 'DC -48',
   viaA: 'VIA A',
   breakerA: 'DJC 01',
-  powerB: 'DC-48',
+  powerB: 'DC -48',
   viaB: 'VIA B',
   breakerB: 'DJC 02',
   ip: '',
@@ -78,6 +78,14 @@ function formatDateTime(iso) {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
+}
+
+function polarizationShort(value) {
+  const text = String(value || '').trim().toUpperCase();
+  if (!text) return '';
+  if (text.startsWith('V')) return 'V';
+  if (text.startsWith('H')) return 'H';
+  return text.charAt(0);
 }
 
 function toFormValues(badge) {
@@ -243,12 +251,14 @@ async function exportBadgeExcel(badge) {
   });
 
   const values = {
+    A2: 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—'),
+    D2: 'Operadora: ' + (badge.operator || '—') + '   ·   S/N: ' + (badge.serial || '—'),
     A3: 'EQUIP:', B3: badge.equipment || '', D3: 'TRIB:', E3: badge.trib || '',
     A4: 'ESTAÇÃO:', B4: badge.site || '', D4: 'Painel Ethernet', E4: badge.panelEthernet || '',
     A5: 'DIREÇÃO:', B5: badge.direction || '', D5: 'MODULAÇÃO:', E5: badge.modulation || '',
     A6: 'DISTÂNCIA ENLACE:', B6: badge.linkDistance || '', C6: 'Polariz.', D6: badge.polarization || '',
-    A7: 'CANAL 1 TX (MHz):', B7: badge.channelTx || '', C7: 'V', D7: 'ALIMENTAÇÃO REDUNDANTE',
-    A8: 'CANAL 1 RX (MHz):', B8: badge.channelRx || '', C8: 'V',
+    A7: 'CANAL 1 TX (MHz):', B7: badge.channelTx || '', C7: polarizationShort(badge.polarization), D7: 'ALIMENTAÇÃO REDUNDANTE',
+    A8: 'CANAL 1 RX (MHz):', B8: badge.channelRx || '', C8: polarizationShort(badge.polarization),
     D8: badge.powerA || '', E8: badge.viaA || '', F8: badge.breakerA || '',
     A9: 'ALTURA DA ANTENA:', B9: badge.antennaHeight || '',
     D9: badge.powerB || '', E9: badge.viaB || '', F9: badge.breakerB || '',
@@ -268,6 +278,7 @@ async function exportBadgeExcel(badge) {
   });
 
   const merges = [
+    'A2:C2', 'D2:F2',
     'B3:C3', 'E3:F3', 'B4:C4', 'E4:F4', 'B5:C5', 'E5:F5',
     'D6:F6', 'D7:F7', 'E10:F10',
     'B11:C11', 'E11:F11', 'B12:C12', 'E12:F12', 'B13:C13', 'E13:F13',
@@ -283,8 +294,16 @@ async function exportBadgeExcel(badge) {
   }
   for (let column = 1; column <= 6; column += 1) {
     worksheet.getCell(1, column).border = excelBorder();
+    worksheet.getCell(2, column).border = excelBorder();
     worksheet.getCell(17, column).border = excelBorder();
   }
+
+  ['A2', 'B2', 'C2', 'D2', 'E2', 'F2'].forEach((address) => {
+    const cell = worksheet.getCell(address);
+    cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF555555' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F7F7' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  });
 
   // Rótulos e valores.
   ['A3', 'D3', 'A4', 'D4', 'A5', 'D5', 'A6', 'C6', 'A7', 'A8', 'A9', 'A10', 'D10', 'A11', 'D11', 'A12', 'D12', 'A13', 'D13', 'A14'].forEach((address) => {
@@ -315,7 +334,7 @@ async function exportBadgeExcel(badge) {
   });
 
   worksheet.getRow(1).height = 42;
-  worksheet.getRow(2).height = 7;
+  worksheet.getRow(2).height = 22;
   for (let row = 3; row <= 13; row += 1) worksheet.getRow(row).height = 23;
   worksheet.getRow(14).height = 20;
   worksheet.getRow(15).height = 48;
@@ -518,64 +537,122 @@ function BrandLogos() {
 }
 
 function BadgePreview({ badge, id }) {
-  const value = (key, fallback) => badge[key] || fallback || '—';
+  const value = (key) => badge[key] || '';
+  const polarization = polarizationShort(badge.polarization);
 
   return (
-    <div className="badge-canvas" id={id || 'badge-print'}>
+    <div className="badge-canvas badge-canvas--technical" id={id || 'badge-print'}>
       <BrandLogos />
 
-      <div className="badge-main">
-        <div className="badge-meta">
-          <div className="meta-item">
-            <span className="meta-label">Site</span>
-            <span className="meta-value">{value('site')}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Equipamento</span>
-            <span className="meta-value">{value('equipment')}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Serial Number</span>
-            <span className="meta-value mono">{value('serial')}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Operadora</span>
-            <span className="meta-value">{value('operator')}</span>
-          </div>
-        </div>
-
-        <div className="badge-power">
-          <table>
-            <tbody>
-              <tr>
-                <td>{value('powerA')}</td>
-                <td>{value('viaA')}</td>
-                <td>{value('breakerA')}</td>
-              </tr>
-              <tr>
-                <td>{value('powerB')}</td>
-                <td>{value('viaB')}</td>
-                <td>{value('breakerB')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div className="badge-companies">
+        <span>
+          <span className="company-label">Fabricante</span>
+          {value('manufacturer') || '—'}
+        </span>
+        <span>
+          <span className="company-label">Prestadora / Integradora</span>
+          {value('integrator') || '—'}
+        </span>
+        <span>
+          <span className="company-label">Operadora</span>
+          {value('operator') || '—'}
+        </span>
       </div>
 
-      <div className="badge-network">
-        <table>
-          <tbody>
-            <tr><td>{value('ip')}</td></tr>
-            <tr><td>{value('gateway')}</td></tr>
-            <tr><td>{value('netmask')}</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <table className="badge-tech">
+        <colgroup>
+          <col className="tech-col-label" />
+          <col className="tech-col-value" />
+          <col className="tech-col-unit" />
+          <col className="tech-col-label" />
+          <col className="tech-col-value" />
+          <col className="tech-col-value" />
+        </colgroup>
+        <tbody>
+          <tr>
+            <th>EQUIP:</th>
+            <td colSpan={2}>{value('equipment')}</td>
+            <th>TRIB:</th>
+            <td colSpan={2}>{value('trib')}</td>
+          </tr>
+          <tr>
+            <th>ESTAÇÃO:</th>
+            <td colSpan={2}>{value('site')}</td>
+            <th>Painel Ethernet</th>
+            <td colSpan={2}>{value('panelEthernet')}</td>
+          </tr>
+          <tr>
+            <th>DIREÇÃO:</th>
+            <td colSpan={2}>{value('direction')}</td>
+            <th>MODULAÇÃO:</th>
+            <td colSpan={2}>{value('modulation')}</td>
+          </tr>
+          <tr>
+            <th>DISTÂNCIA ENLACE:</th>
+            <td>{value('linkDistance')}</td>
+            <th className="tech-center">Polariz.</th>
+            <td colSpan={3}>{value('polarization')}</td>
+          </tr>
+          <tr>
+            <th>CANAL 1 TX (MHz):</th>
+            <td>{value('channelTx')}</td>
+            <td className="tech-unit">{polarization}</td>
+            <th colSpan={3} className="tech-section">ALIMENTAÇÃO REDUNDANTE</th>
+          </tr>
+          <tr>
+            <th>CANAL 1 RX (MHz):</th>
+            <td>{value('channelRx')}</td>
+            <td className="tech-unit">{polarization}</td>
+            <td className="tech-unit">{value('powerA')}</td>
+            <td className="tech-unit">{value('viaA')}</td>
+            <td className="tech-unit">{value('breakerA')}</td>
+          </tr>
+          <tr>
+            <th>ALTURA DA ANTENA:</th>
+            <td>{value('antennaHeight')}</td>
+            <td />
+            <td className="tech-unit">{value('powerB')}</td>
+            <td className="tech-unit">{value('viaB')}</td>
+            <td className="tech-unit">{value('breakerB')}</td>
+          </tr>
+          <tr>
+            <th>COMP. DO CABO:</th>
+            <td>{value('cableLength')}</td>
+            <td />
+            <th>POTÊNCIA TX (dBm):</th>
+            <td colSpan={2}>{value('txPower')}</td>
+          </tr>
+          <tr>
+            <th>IP LOCAL:</th>
+            <td colSpan={2} className="tech-mono">{value('ip')}</td>
+            <th>ANTENA:</th>
+            <td colSpan={2}>{value('antennaModel')}</td>
+          </tr>
+          <tr>
+            <th>IP REMOTO:</th>
+            <td colSpan={2} className="tech-mono">{value('gateway')}</td>
+            <th>AZIMUTE:</th>
+            <td colSpan={2}>{value('azimuth')}</td>
+          </tr>
+          <tr>
+            <th>MASK:</th>
+            <td colSpan={2} className="tech-mono">{value('netmask')}</td>
+            <th>Gateway:</th>
+            <td colSpan={2} className="tech-mono">{value('networkGateway')}</td>
+          </tr>
+        </tbody>
+      </table>
 
-      {badge.notes ? <p className="badge-notes">{badge.notes}</p> : null}
+      {badge.notes ? (
+        <div className="badge-notes-block">
+          <span className="company-label">Observações</span>
+          <p>{badge.notes}</p>
+        </div>
+      ) : null}
 
       <div className="badge-footer">
         <span>{value('integrator')}</span>
+        <span>S/N: {value('serial')}</span>
         <span>{value('manufacturer')}</span>
       </div>
     </div>
@@ -1080,7 +1157,7 @@ function App() {
                 required
                 value={form.site}
                 onChange={(value) => setField('site', value)}
-                placeholder="Ex.: DC-48 · São Paulo"
+                placeholder="Ex.: BRAVO ARM. GERAIS LTDA"
                 error={formErrors.site}
                 maxLength={200}
               />
@@ -1089,7 +1166,7 @@ function App() {
                 label="Equipamento"
                 value={form.equipment}
                 onChange={(value) => setField('equipment', value)}
-                placeholder="Ex.: Microwave Aviat"
+                placeholder="Ex.: iPASO 200 IHG 15G-28MBW"
                 maxLength={200}
               />
               <Field
@@ -1114,7 +1191,7 @@ function App() {
                 label="Fabricante"
                 value={form.manufacturer}
                 onChange={(value) => setField('manufacturer', value)}
-                placeholder="Ex.: Aviat"
+                placeholder="Ex.: Aviat Networks"
                 maxLength={200}
               />
               <Field
@@ -1145,7 +1222,7 @@ function App() {
                   label="Fonte"
                   value={form.powerA}
                   onChange={(value) => setField('powerA', value)}
-                  placeholder="DC-48"
+                  placeholder="DC -48"
                   maxLength={50}
                 />
                 <Field
@@ -1178,7 +1255,7 @@ function App() {
                   label="Fonte"
                   value={form.powerB}
                   onChange={(value) => setField('powerB', value)}
-                  placeholder="DC-48"
+                  placeholder="DC -48"
                   maxLength={50}
                 />
                 <Field
@@ -1244,7 +1321,7 @@ function App() {
                 label="Distância do Enlace"
                 value={form.linkDistance}
                 onChange={(value) => setField('linkDistance', value)}
-                placeholder="Ex.: 6,84 Km"
+                placeholder="Ex.: 6.84 Km"
                 maxLength={50}
               />
               <Field
@@ -1261,7 +1338,7 @@ function App() {
                 mono
                 value={form.channelTx}
                 onChange={(value) => setField('channelTx', value)}
-                placeholder="Ex.: 23065,00"
+                placeholder="Ex.: 23065.00"
                 maxLength={30}
               />
               <Field
@@ -1270,7 +1347,7 @@ function App() {
                 mono
                 value={form.channelRx}
                 onChange={(value) => setField('channelRx', value)}
-                placeholder="Ex.: 21833,00"
+                placeholder="Ex.: 21833.00"
                 maxLength={30}
               />
             </div>
@@ -1293,7 +1370,7 @@ function App() {
                 mono
                 value={form.txPower}
                 onChange={(value) => setField('txPower', value)}
-                placeholder="Ex.: 19,00"
+                placeholder="Ex.: 19.00"
                 maxLength={30}
               />
               <Field
@@ -1310,7 +1387,7 @@ function App() {
                 mono
                 value={form.rxPower}
                 onChange={(value) => setField('rxPower', value)}
-                placeholder="Ex.: -38,12"
+                placeholder="Ex.: -38.12"
                 maxLength={30}
               />
               <Field
@@ -1327,7 +1404,7 @@ function App() {
                 mono
                 value={form.azimuth}
                 onChange={(value) => setField('azimuth', value)}
-                placeholder="Ex.: 340,24"
+                placeholder="Ex.: 340.24"
                 maxLength={30}
               />
             </div>
