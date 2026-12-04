@@ -361,7 +361,8 @@ async function exportBadgeExcel(badge) {
   ]);
   addRow([
     { value: 'DISTÂNCIA ENLACE:', kind: 'label' }, { value: badge.linkDistance || '' },
-    { value: 'Polariz.', kind: 'label' }, { value: badge.polarization || '', span: 3 },
+    { value: '' },
+    { value: 'Polariz.', kind: 'label' }, { value: badge.polarization || '', span: 2 },
   ]);
 
   addRow([{ value: 'CANAIS' + (badge.band ? ' · BANDA ' + badge.band : ''), span: 6, kind: 'section' }], 20);
@@ -694,8 +695,9 @@ function BadgePreview({ badge, id }) {
           <tr>
             <th>DISTÂNCIA ENLACE:</th>
             <td>{value('linkDistance')}</td>
-            <th className="tech-center">Polariz.</th>
-            <td colSpan={3}>{value('polarization')}</td>
+            <td />
+            <th>Polariz.</th>
+            <td colSpan={2}>{value('polarization')}</td>
           </tr>
           <tr>
             <th colSpan={6} className="tech-section">
