@@ -690,8 +690,8 @@ function BadgePreview({ badge, id }) {
   );
 }
 
-function printBadge(badge) {
-  const node = document.getElementById('badge-print');
+function printBadge(badge, elementId) {
+  const node = document.getElementById(elementId || 'badge-print');
   if (!node) return;
 
   let popup = null;
@@ -1225,6 +1225,7 @@ function App() {
         title={editing ? 'Editar crachá' : 'Novo crachá'}
         label="Identificação de campo"
         onClose={closeForm}
+        className="badge-form-modal"
         footer={
           <React.Fragment>
             <button type="button" className="cds--btn cds--btn--secondary" onClick={closeForm} disabled={saving}>
@@ -1236,7 +1237,8 @@ function App() {
           </React.Fragment>
         }
       >
-        <form id="badge-form" onSubmit={saveBadge} noValidate>
+        <div className="edit-layout">
+          <form id="badge-form" onSubmit={saveBadge} noValidate>
           {formAlert ? (
             <div className="cds--inline-notification cds--inline-notification--error form-alert" role="alert">
               <div className="cds--inline-notification__details">
@@ -1576,6 +1578,28 @@ function App() {
             </div>
           </section>
         </form>
+
+          <aside className="edit-preview">
+            <div className="edit-preview__head">
+              <span className="edit-preview__title">Prévia de impressão</span>
+              <button
+                type="button"
+                className="cds--btn cds--btn--tertiary"
+                onClick={() => printBadge(form, 'badge-live-preview')}
+              >
+                Imprimir
+              </button>
+            </div>
+            <div className="edit-preview__stage">
+              <div className="edit-preview__canvas">
+                <BadgePreview badge={form} id="badge-live-preview" />
+              </div>
+            </div>
+            <p className="edit-preview__hint">
+              A prévia reflete os dados ainda não salvos. Ajuste os campos e confira antes de imprimir.
+            </p>
+          </aside>
+        </div>
       </Modal>
 
       <Modal
