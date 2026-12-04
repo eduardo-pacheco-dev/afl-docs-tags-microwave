@@ -46,7 +46,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 24 |
+| Versão | 25 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -155,6 +155,8 @@ Cada registro representa um enlace e gera **dois crachás**:
   TRIB, direção, modulação, antena e demais dados técnicos.
 - Suporte a múltiplos canais, com inclusão e remoção de linhas no formulário;
   cada canal é refletido automaticamente no crachá, na prévia e no Excel.
+- Ações da linha em um **menu suspenso** acionado pelo ícone de três pontos:
+  visualizar/imprimir, editar, exportar Excel e excluir.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).

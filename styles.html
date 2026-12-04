@@ -279,6 +279,61 @@ body {
   background: var(--app-red);
 }
 
+.row-menu {
+  position: fixed;
+  z-index: 500;
+  width: 14.5rem;
+  padding: 0.25rem 0;
+  background: #ffffff;
+  border: 1px solid var(--app-border);
+  box-shadow: 0 4px 12px rgba(22, 22, 22, 0.25);
+}
+
+.row-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-menu__item:hover,
+.row-menu__item:focus {
+  background: #e8e8e8;
+  outline: none;
+}
+
+.row-menu__item svg {
+  flex: 0 0 auto;
+  color: var(--app-muted);
+}
+
+.row-menu__item--danger {
+  color: var(--app-red);
+}
+
+.row-menu__item--danger svg {
+  color: var(--app-red);
+}
+
+.row-menu__item--danger:hover {
+  background: #fff1f1;
+}
+
+.row-menu__sep {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--app-border);
+}
+
 /* -------------------------------------------------------------------------
    Toolbar + tabela
    ------------------------------------------------------------------------- */
