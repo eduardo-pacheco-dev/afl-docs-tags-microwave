@@ -30,6 +30,7 @@ Os campos foram modelados a partir da imagem de referência:
 | Identificação | Site/Estação, Equipamento, Fabricante, Integradora, Operadora |
 | Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Banda, Polarização |
 | Canais | Múltiplos canais, cada um com TX (MHz), RX (MHz) e polarização própria |
+| Ponta B | Altura e modelo de antena próprios, opcionais; os demais dados são derivados da Ponta A |
 | Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
 | Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
 | Rede | IP Local (`10.179.195.211`), IP Remoto (`10.179.195.210`), Máscara (`255.255.255.248`), Gateway (`10.179.195.209`) |
@@ -45,7 +46,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 21 |
+| Versão | 22 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -110,11 +111,27 @@ estiver vazia.
 - O ID da planilha é armazenado em **Script Properties** e pode ser trocado com
   `setSpreadsheetId`.
 
+## Ponta A e Ponta B
+
+Cada registro representa um enlace e gera **dois crachás**:
+
+- **Ponta A:** usa os dados cadastrados.
+- **Ponta B:** é derivada automaticamente da Ponta A:
+  - **TX ↔ RX** em todos os canais;
+  - **Estação ↔ Direção**;
+  - **IP Local ↔ IP Remoto**.
+- A **altura e o modelo da antena** da Ponta B podem ser diferentes. Se ficarem em
+  branco, o crachá da Ponta B usa os valores da Ponta A.
+- A pré-visualização tem abas **Ponta A** e **Ponta B**.
+- O botão **Imprimir A e B** imprime as duas pontas lado a lado em A4 paisagem.
+- A exportação Excel gera duas abas: **Ponta A** e **Ponta B**.
+
 ## Exportação para Excel
 
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
-  em formato técnico, com bordas, células mescladas, logos, alimentação
-  redundante, todos os canais e dados de enlace/antena/rede.
+  com duas abas (**Ponta A** e **Ponta B**) em formato técnico, com bordas,
+  células mescladas, logos, alimentação redundante, todos os canais e dados
+  de enlace/antena/rede.
 - **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
   individual.
 - A geração usa a biblioteca **ExcelJS** no navegador, que grava estilos reais

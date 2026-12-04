@@ -38,6 +38,8 @@ const EMPTY_BADGE = {
   networkGateway: '',
   oc: '',
   chave: '',
+  antennaHeightB: '',
+  antennaModelB: '',
   channels: [{ tx: '', rx: '', polarization: '' }],
 };
 
@@ -48,7 +50,7 @@ const BADGE_FIELDS = [
   'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance', 'band',
   'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
   'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
-  'oc', 'chave',
+  'oc', 'chave', 'antennaHeightB', 'antennaModelB',
 ];
 
 const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -122,6 +124,33 @@ function toFormValues(badge) {
   });
   values.channels = formChannelsFromBadge(badge);
   return values;
+}
+
+function buildEndBadge(badge, end) {
+  const source = badge || {};
+  const channels = Array.isArray(source.channels) && source.channels.length
+    ? source.channels.map((channel) => ({ ...channel }))
+    : [{ tx: source.channelTx || '', rx: source.channelRx || '', polarization: source.polarization || '' }];
+
+  if (end === 'B') {
+    return {
+      ...source,
+      site: source.direction || '',
+      direction: source.site || '',
+      ip: source.gateway || '',
+      gateway: source.ip || '',
+      antennaHeight: source.antennaHeightB || source.antennaHeight || '',
+      antennaModel: source.antennaModelB || source.antennaModel || '',
+      channels: channels.map((channel) => ({
+        ...channel,
+        tx: channel.rx || '',
+        rx: channel.tx || '',
+      })),
+      endLabel: 'Ponta B',
+    };
+  }
+
+  return { ...source, channels, endLabel: 'Ponta A' };
 }
 
 function validateForm(form) {
@@ -202,53 +231,12 @@ function excelValueStyle(cell) {
   cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
 }
 
-async function exportBadgeExcel(badge) {
+function addBadgeSheet(workbook, badge, sheetName) {
   const channels = Array.isArray(badge.channels) && badge.channels.length
     ? badge.channels
     : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
 
-  const filenameBase = ['cracha', fileSlug(badge.site)]
-    .filter(Boolean)
-    .join('-') || 'cracha-microwave';
-  const filename = filenameBase + '.xlsx';
-
-  const csvRows = [
-    ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO'],
-    ['Fabricante', badge.manufacturer || '', 'Integradora', badge.integrator || '', 'Operadora', badge.operator || ''],
-    ['Equipamento', badge.equipment || '', 'Estação', badge.site || ''],
-    ['TRIB', badge.trib || '', 'Painel Ethernet', badge.panelEthernet || ''],
-    ['Direção', badge.direction || '', 'Modulação', badge.modulation || ''],
-    ['Distância', badge.linkDistance || '', 'Banda', badge.band || ''],
-    ['Polarização', badge.polarization || ''],
-  ];
-  channels.forEach((channel, index) => {
-    csvRows.push([
-      'Canal ' + (index + 1) + ' TX', channel.tx || '',
-      'Canal ' + (index + 1) + ' RX', channel.rx || '',
-      'Polarização', channel.polarization || '',
-    ]);
-  });
-  csvRows.push(
-    ['Alimentação A', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
-    ['Alimentação B', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
-    ['Altura da Antena', badge.antennaHeight || '', 'Potência TX', badge.txPower || ''],
-    ['Comprimento do Cabo', badge.cableLength || '', 'Potência RX', badge.rxPower || ''],
-    ['IP Local', badge.ip || '', 'Antena', badge.antennaModel || ''],
-    ['IP Remoto', badge.gateway || '', 'Azimute', badge.azimuth || ''],
-    ['Máscara', badge.netmask || '', 'Gateway', badge.networkGateway || ''],
-    ['Observações', badge.notes || '']
-  );
-
-  if (typeof ExcelJS === 'undefined') {
-    downloadCsv(csvRows, filename);
-    return 'csv';
-  }
-
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Microwave Tags';
-  workbook.created = new Date();
-
-  const worksheet = workbook.addWorksheet('Crachá', {
+  const worksheet = workbook.addWorksheet(sheetName, {
     views: [{ showGridLines: false }],
     pageSetup: {
       paperSize: 9,
@@ -283,7 +271,8 @@ async function exportBadgeExcel(badge) {
 
   // Linha de empresas.
   worksheet.getCell('A2').value = 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—');
-  worksheet.getCell('D2').value = 'Operadora: ' + (badge.operator || '—');
+  worksheet.getCell('D2').value = 'Operadora: ' + (badge.operator || '—') +
+    (badge.endLabel ? '   ·   ' + badge.endLabel : '');
   worksheet.mergeCells('A2:C2');
   worksheet.mergeCells('D2:F2');
 
@@ -423,7 +412,7 @@ async function exportBadgeExcel(badge) {
 
   addRow([
     { value: 'AFL ENGENHARIA', span: 3, kind: 'footer' },
-    { value: 'AVIAT', span: 3, kind: 'footer' },
+    { value: (badge.endLabel ? badge.endLabel + ' · ' : '') + 'AVIAT', span: 3, kind: 'footer' },
   ]);
 
   // Contorno externo contínuo (linha de corte do crachá).
@@ -443,6 +432,41 @@ async function exportBadgeExcel(badge) {
   }
 
   worksheet.pageSetup.printArea = 'A1:F' + lastRow;
+
+  return worksheet;
+}
+
+async function exportBadgeExcel(badge) {
+  const endA = buildEndBadge(badge, 'A');
+  const endB = buildEndBadge(badge, 'B');
+  const filenameBase = ['cracha', fileSlug(badge.site)]
+    .filter(Boolean)
+    .join('-') || 'cracha-microwave';
+  const filename = filenameBase + '.xlsx';
+
+  if (typeof ExcelJS === 'undefined') {
+    const csvRows = [['Ponta', 'Campo', 'Valor']];
+    [endA, endB].forEach((end) => {
+      csvRows.push([end.endLabel]);
+      csvRows.push(['Site', end.site || '']);
+      csvRows.push(['Equipamento', end.equipment || '']);
+      csvRows.push(['Direção', end.direction || '']);
+      (end.channels || []).forEach((channel, index) => {
+        csvRows.push(['Canal ' + (index + 1), 'TX ' + (channel.tx || '') + ' / RX ' + (channel.rx || '')]);
+      });
+      csvRows.push(['IP Local', end.ip || '']);
+      csvRows.push(['IP Remoto', end.gateway || '']);
+      csvRows.push([]);
+    });
+    downloadCsv(csvRows, filename);
+    return 'csv';
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Microwave Tags';
+  workbook.created = new Date();
+  addBadgeSheet(workbook, endA, 'Ponta A');
+  addBadgeSheet(workbook, endB, 'Ponta B');
 
   const buffer = await workbook.xlsx.writeBuffer();
   downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
@@ -778,7 +802,7 @@ function BadgePreview({ badge, id }) {
 
       <div className="badge-footer">
         <span>{value('integrator')}</span>
-        <span>{value('manufacturer')}</span>
+        <span>{badge.endLabel ? badge.endLabel + ' · ' : ''}{value('manufacturer')}</span>
       </div>
     </div>
   );
@@ -818,7 +842,59 @@ function printBadge(badge, elementId) {
     '</body></html>'
   );
   popup.document.close();
-  popup.document.title = 'Crachá · ' + (badge && badge.site ? badge.site : 'Microwave');
+  popup.document.title = 'Crachá · ' +
+    (badge && badge.endLabel ? badge.endLabel + ' · ' : '') +
+    (badge && badge.site ? badge.site : 'Microwave');
+
+  setTimeout(() => {
+    try {
+      popup.focus();
+      popup.print();
+    } catch (error) {
+      window.print();
+    }
+  }, 700);
+}
+
+function printBothBadges() {
+  const nodes = ['badge-print-a', 'badge-print-b']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+
+  if (nodes.length < 2) return;
+
+  let popup = null;
+  try {
+    popup = window.open('', '_blank');
+  } catch (error) {
+    popup = null;
+  }
+
+  if (!popup) {
+    window.print();
+    return;
+  }
+
+  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map((element) => element.outerHTML)
+    .join('\n');
+
+  popup.document.open();
+  popup.document.write(
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Crachás</title>' +
+    styles +
+    '<style>' +
+    'html,body{margin:0;background:#fff}' +
+    'body{font-family:"IBM Plex Sans",sans-serif}' +
+    '.badges-row{display:flex;gap:1cm;align-items:flex-start}' +
+    '.badge-canvas{max-width:13cm;width:13cm;border:1px solid #000}' +
+    '@page{size:A4 landscape;margin:10mm}' +
+    '</style></head><body><div class="badges-row">' +
+    nodes.map((node) => node.outerHTML).join('') +
+    '</div></body></html>'
+  );
+  popup.document.close();
+  popup.document.title = 'Crachás · Ponta A e Ponta B';
 
   setTimeout(() => {
     try {
@@ -852,6 +928,8 @@ function App() {
   const [saving, setSaving] = useState(false);
 
   const [preview, setPreview] = useState(null);
+  const [previewEnd, setPreviewEnd] = useState('A');
+  const [editEnd, setEditEnd] = useState('A');
   const [deleting, setDeleting] = useState(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -906,6 +984,7 @@ function App() {
 
   function openCreate() {
     setEditing(null);
+    setEditEnd('A');
     setForm({
       ...EMPTY_BADGE,
       channels: [{ tx: '', rx: '', polarization: '' }],
@@ -917,10 +996,16 @@ function App() {
 
   function openEdit(badge) {
     setEditing(badge);
+    setEditEnd('A');
     setForm(toFormValues(badge));
     setFormErrors({});
     setFormAlert('');
     setFormOpen(true);
+  }
+
+  function openPreview(badge) {
+    setPreviewEnd('A');
+    setPreview(badge);
   }
 
   function closeForm() {
@@ -1035,6 +1120,10 @@ function App() {
 
   const totalLabel = loading ? '…' : badges.length;
   const sitesLabel = loading ? '…' : sitesCount;
+  const editBadge = buildEndBadge(form, editEnd);
+  const previewBadge = preview ? buildEndBadge(preview, previewEnd) : null;
+  const previewBadgeA = preview ? buildEndBadge(preview, 'A') : null;
+  const previewBadgeB = preview ? buildEndBadge(preview, 'B') : null;
 
   return (
     <React.Fragment>
@@ -1215,7 +1304,7 @@ function App() {
                           className="cds--btn cds--btn--ghost"
                           title="Visualizar e imprimir"
                           aria-label={'Visualizar crachá de ' + (badge.site || '')}
-                          onClick={() => setPreview(badge)}
+                          onClick={() => openPreview(badge)}
                         >
                           <Icon name="view" size={18} />
                         </button>
@@ -1636,6 +1725,31 @@ function App() {
           </section>
 
           <section className="form-section">
+            <h3 className="form-section__title">Ponta B — antena</h3>
+            <p className="form-section__hint">
+              Preencha somente se a antena da Ponta B for diferente. Em branco, o crachá da Ponta B usa os dados da Ponta A.
+            </p>
+            <div className="form-grid">
+              <Field
+                id="antennaHeightB"
+                label="Altura da Antena (Ponta B)"
+                value={form.antennaHeightB}
+                onChange={(value) => setField('antennaHeightB', value)}
+                placeholder="Ex.: 15,00m"
+                maxLength={50}
+              />
+              <Field
+                id="antennaModelB"
+                label="Modelo da Antena (Ponta B)"
+                value={form.antennaModelB}
+                onChange={(value) => setField('antennaModelB', value)}
+                placeholder="Ex.: PS-23000-41-06-DP-UHP"
+                maxLength={120}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
             <h3 className="form-section__title">Rede</h3>
             <div className="form-grid">
               <Field
@@ -1708,14 +1822,34 @@ function App() {
               <button
                 type="button"
                 className="cds--btn cds--btn--tertiary"
-                onClick={() => printBadge(form, 'badge-live-preview')}
+                onClick={() => printBadge(editBadge, 'badge-live-preview')}
               >
                 Imprimir
               </button>
             </div>
+            <div className="end-switch" role="tablist" aria-label="Ponta do enlace">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editEnd === 'A'}
+                className={'end-switch__btn' + (editEnd === 'A' ? ' is-active' : '')}
+                onClick={() => setEditEnd('A')}
+              >
+                Ponta A
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editEnd === 'B'}
+                className={'end-switch__btn' + (editEnd === 'B' ? ' is-active' : '')}
+                onClick={() => setEditEnd('B')}
+              >
+                Ponta B
+              </button>
+            </div>
             <div className="edit-preview__stage">
               <div className="edit-preview__canvas">
-                <BadgePreview badge={form} id="badge-live-preview" />
+                <BadgePreview badge={editBadge} id="badge-live-preview" />
               </div>
             </div>
             <p className="edit-preview__hint">
@@ -1728,7 +1862,7 @@ function App() {
       <Modal
         open={Boolean(preview)}
         title="Pré-visualização do crachá"
-        label={preview ? preview.site : ''}
+        label={previewBadge ? previewBadge.endLabel + ' · ' + previewBadge.site : ''}
         onClose={() => setPreview(null)}
         className="badge-preview-modal"
         footer={
@@ -1754,7 +1888,7 @@ function App() {
             >
               Exportar Excel
             </button>
-            <button type="button" className="cds--btn cds--btn--primary" onClick={() => printBadge(preview)}>
+            <button type="button" className="cds--btn cds--btn--primary" onClick={() => printBadge(previewBadge)}>
               Imprimir
             </button>
           </React.Fragment>
@@ -1766,9 +1900,36 @@ function App() {
               <p className="preview-toolbar__hint">
                 Layout pronto para impressão em A4 paisagem. Confira os dados antes de imprimir.
               </p>
+              <div className="preview-actions">
+                <div className="end-switch" role="tablist" aria-label="Ponta do enlace">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewEnd === 'A'}
+                    className={'end-switch__btn' + (previewEnd === 'A' ? ' is-active' : '')}
+                    onClick={() => setPreviewEnd('A')}
+                  >
+                    Ponta A
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={previewEnd === 'B'}
+                    className={'end-switch__btn' + (previewEnd === 'B' ? ' is-active' : '')}
+                    onClick={() => setPreviewEnd('B')}
+                  >
+                    Ponta B
+                  </button>
+                </div>
+                <AppButton kind="ghost" onClick={printBothBadges}>Imprimir A e B</AppButton>
+              </div>
             </div>
             <div className="badge-stage">
-              <BadgePreview badge={preview} id="badge-print" />
+              <BadgePreview badge={previewBadge} id="badge-print" />
+            </div>
+            <div className="print-pair" aria-hidden="true">
+              {previewBadgeA ? <BadgePreview badge={previewBadgeA} id="badge-print-a" /> : null}
+              {previewBadgeB ? <BadgePreview badge={previewBadgeB} id="badge-print-b" /> : null}
             </div>
           </React.Fragment>
         ) : null}
