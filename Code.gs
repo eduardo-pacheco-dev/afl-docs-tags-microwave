@@ -29,7 +29,6 @@ const FIELDS = [
   { key: 'updatedAt', label: 'Atualizado em', width: 170 },
   { key: 'site', label: 'Site', width: 220 },
   { key: 'equipment', label: 'Equipamento', width: 190 },
-  { key: 'serial', label: 'Serial Number', width: 160 },
   { key: 'manufacturer', label: 'Fabricante', width: 130 },
   { key: 'integrator', label: 'Integradora', width: 150 },
   { key: 'operator', label: 'Operadora', width: 120 },
@@ -147,10 +146,12 @@ function getSheet_() {
 }
 
 function ensureSheet_(sheet) {
+  const serialRemoved = removeLegacySerialColumn_(sheet);
+
   const headers = FIELDS.map((field) => field.label);
   const headerRange = sheet.getRange(1, 1, 1, headers.length);
   const current = headerRange.getValues()[0];
-  const isNew = headers.some((label, index) => String(current[index] || '').trim() !== label);
+  const isNew = serialRemoved || headers.some((label, index) => String(current[index] || '').trim() !== label);
 
   if (isNew) {
     headerRange.setValues([headers]);
@@ -277,6 +278,23 @@ function getAppInfo() {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Migração: remove a antiga coluna "Serial Number" da planilha.
+ * O campo foi retirado do CRUD; os demais dados são preservados.
+ */
+function removeLegacySerialColumn_(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  if (!lastColumn) return false;
+
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+  const serialIndex = headers.findIndex((label) => String(label).trim() === 'Serial Number');
+  if (serialIndex >= 0) {
+    sheet.deleteColumn(serialIndex + 1);
+    return true;
+  }
+  return false;
+}
+
 function findRowById_(sheet, id) {
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return 0;
@@ -367,7 +385,6 @@ function normalizeBadge_(input) {
   const badge = {
     site: short(data.site),
     equipment: short(data.equipment, 'Microwave'),
-    serial: short(data.serial),
     manufacturer: short(data.manufacturer, 'Aviat Networks'),
     integrator: short(data.integrator, 'AFL Engenharia'),
     operator: short(data.operator, 'Vivo'),
@@ -435,7 +452,6 @@ function seedExample() {
   return createBadge({
     site: 'BRAVO ARM. GERAIS LTDA',
     equipment: 'iPASO 200 IHG 15G-28MBW',
-    serial: '',
     manufacturer: 'Aviat Networks',
     integrator: 'AFL Engenharia',
     operator: 'Vivo',

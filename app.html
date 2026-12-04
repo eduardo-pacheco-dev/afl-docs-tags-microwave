@@ -7,7 +7,6 @@ const { useEffect, useMemo, useState } = React;
 const EMPTY_BADGE = {
   site: '',
   equipment: 'Microwave',
-  serial: '',
   manufacturer: 'Aviat Networks',
   integrator: 'AFL Engenharia',
   operator: 'Vivo',
@@ -40,7 +39,7 @@ const EMPTY_BADGE = {
 };
 
 const BADGE_FIELDS = [
-  'site', 'equipment', 'serial', 'manufacturer', 'integrator', 'operator',
+  'site', 'equipment', 'manufacturer', 'integrator', 'operator',
   'powerA', 'viaA', 'breakerA', 'powerB', 'viaB', 'breakerB',
   'ip', 'gateway', 'netmask', 'notes',
   'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance',
@@ -860,7 +859,7 @@ function App() {
     if (!term) return badges;
     return badges.filter((badge) =>
       [
-        badge.site, badge.equipment, badge.serial, badge.ip, badge.gateway,
+        badge.site, badge.equipment, badge.ip, badge.gateway,
         badge.breakerA, badge.breakerB, badge.operator, badge.notes,
         badge.trib, badge.panelEthernet, badge.direction, badge.modulation,
         badge.linkDistance, badge.polarization, badge.channelTx, badge.channelRx,
@@ -1092,7 +1091,7 @@ function App() {
                 <input
                   type="search"
                   className="cds--search-input"
-                  placeholder="Buscar por site, serial, IP ou disjuntor"
+                  placeholder="Buscar por site, IP, operadora ou disjuntor"
                   aria-label="Buscar crachás"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -1122,7 +1121,6 @@ function App() {
               <thead>
                 <tr>
                   <th scope="col"><span className="cds--table-header-label">Site / Equipamento</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Serial Number</span></th>
                   <th scope="col"><span className="cds--table-header-label">Alimentação</span></th>
                   <th scope="col"><span className="cds--table-header-label">Rede</span></th>
                   <th scope="col"><span className="cds--table-header-label">Atualizado em</span></th>
@@ -1135,7 +1133,7 @@ function App() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, index) => (
                     <tr className="skeleton-row" key={'skeleton-' + index}>
-                      {Array.from({ length: 6 }).map((__, cell) => (
+                      {Array.from({ length: 5 }).map((__, cell) => (
                         <td key={cell}><div className="skeleton" style={{ width: cell === 0 ? '70%' : '55%' }} /></td>
                       ))}
                     </tr>
@@ -1151,9 +1149,6 @@ function App() {
                           {badge.equipment || 'Microwave'}{badge.operator ? ' · ' + badge.operator : ''}
                         </span>
                       </div>
-                    </td>
-                    <td>
-                      <span className="mono">{badge.serial || '—'}</span>
                     </td>
                     <td>
                       <div className="tag-pair">
@@ -1240,7 +1235,7 @@ function App() {
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="search" size={48} /></div>
               <h3>Nenhum resultado para “{query}”</h3>
-              <p>Tente buscar por site, serial, IP, operadora ou disjuntor.</p>
+              <p>Tente buscar por site, IP, operadora ou disjuntor.</p>
               <AppButton kind="tertiary" onClick={() => setQuery('')}>Limpar busca</AppButton>
             </div>
           ) : null}
@@ -1301,15 +1296,6 @@ function App() {
                 value={form.equipment}
                 onChange={(value) => setField('equipment', value)}
                 placeholder="Ex.: iPASO 200 IHG 15G-28MBW"
-                maxLength={200}
-              />
-              <Field
-                id="serial"
-                label="Serial Number"
-                mono
-                value={form.serial}
-                onChange={(value) => setField('serial', value)}
-                placeholder="Ex.: SN-000000"
                 maxLength={200}
               />
               <Field

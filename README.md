@@ -27,7 +27,7 @@ Os campos foram modelados a partir da imagem de referência:
 
 | Grupo | Campos |
 | --- | --- |
-| Identificação | Site/Estação, Equipamento, Serial Number, Fabricante, Integradora, Operadora |
+| Identificação | Site/Estação, Equipamento, Fabricante, Integradora, Operadora |
 | Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Polarização |
 | Canais | Múltiplos canais, cada um com TX (MHz), RX (MHz) e polarização própria |
 | Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
@@ -44,7 +44,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 13 |
+| Versão | 14 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -132,7 +132,7 @@ estiver vazia.
 
 ## Interface
 
-- Listagem com busca por site, equipamento, serial, IP, operadora, disjuntor,
+- Listagem com busca por site, equipamento, IP, operadora, disjuntor,
   TRIB, direção, modulação, antena e demais dados técnicos.
 - Suporte a múltiplos canais, com inclusão e remoção de linhas no formulário;
   cada canal é refletido automaticamente no crachá, na prévia e no Excel.
