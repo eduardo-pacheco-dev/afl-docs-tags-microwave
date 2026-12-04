@@ -46,7 +46,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 23 |
+| Versão | 24 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -158,10 +158,10 @@ Cada registro representa um enlace e gera **dois crachás**:
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).
-- O crachá tem **13 cm de largura**, tanto na tela quanto na impressão, com
+- O crachá tem **10 cm de largura**, tanto na tela quanto na impressão, com
   colunas e fontes ajustadas para manter a legibilidade nessa medida.
-- A exportação Excel é configurada para imprimir com **13 cm de largura** em
-  A4 retrato, usando margens laterais de 4 cm.
+- A exportação Excel é configurada para imprimir com **10 cm de largura** em
+  A4 retrato, usando margens laterais de 5,5 cm.
 - O Excel tem **contorno externo contínuo** (linha de corte) e área de
   impressão definida exatamente de A1 até a última coluna/linha do crachá.
 - Confirmação antes de excluir e notificações de sucesso/erro.

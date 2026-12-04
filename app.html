@@ -458,8 +458,8 @@ async function exportBadgeExcel(badge) {
       fitToWidth: 1,
       fitToHeight: 0,
       horizontalCentered: true,
-      // A4 retrato (21 cm) com 4 cm de margem de cada lado = 13 cm úteis.
-      margins: { left: 1.575, right: 1.575, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+      // A4 retrato (21 cm) com 5,5 cm de margem de cada lado = 10 cm úteis.
+      margins: { left: 2.165, right: 2.165, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
     },
   });
 
@@ -840,7 +840,7 @@ function printBadge(badge, elementId) {
     '<style>' +
     'html,body{margin:0;background:#fff}' +
     'body{padding:0;font-family:"IBM Plex Sans",sans-serif}' +
-    '.badge-canvas{max-width:13cm;width:13cm;border:1px solid #000}' +
+    '.badge-canvas{max-width:10cm;width:10cm;border:1px solid #000}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body>' +
     node.outerHTML +
@@ -892,7 +892,7 @@ function printBothBadges() {
     'html,body{margin:0;background:#fff}' +
     'body{font-family:"IBM Plex Sans",sans-serif}' +
     '.badges-row{display:flex;gap:1cm;align-items:flex-start}' +
-    '.badge-canvas{max-width:13cm;width:13cm;border:1px solid #000}' +
+    '.badge-canvas{max-width:10cm;width:10cm;border:1px solid #000}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body><div class="badges-row">' +
     nodes.map((node) => node.outerHTML).join('') +
