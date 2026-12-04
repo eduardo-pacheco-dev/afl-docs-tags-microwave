@@ -27,9 +27,11 @@ Os campos foram modelados a partir da imagem de referência:
 
 | Grupo | Campos |
 | --- | --- |
-| Identificação | Site, Equipamento, Serial Number, Fabricante, Integradora, Operadora |
+| Identificação | Site/Estação, Equipamento, Serial Number, Fabricante, Integradora, Operadora |
+| Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Polarização, Canal 1 TX/RX |
+| Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
 | Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
-| Rede | IP (`10.179.195.211`), Gateway (`10.179.195.210`), Máscara (`255.255.255.248`) |
+| Rede | IP Local (`10.179.195.211`), IP Remoto (`10.179.195.210`), Máscara (`255.255.255.248`), Gateway (`10.179.195.209`) |
 | Extra | Observações |
 
 O layout do crachá reproduz os três logos (Aviat, AFL Engenharia e Vivo), a
@@ -41,7 +43,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 4 |
+| Versão | 5 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -109,18 +111,21 @@ estiver vazia.
 ## Exportação para Excel
 
 - **Lista filtrada:** botão **Exportar Excel** na barra de ferramentas gera uma
-  planilha `.xlsx` com todos os registros visíveis e autofiltro no cabeçalho.
+  planilha `.xlsx` com todos os registros visíveis, cabeçalho estilizado,
+  painel congelado e autofiltro.
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
-  com duas abas: **Crachá** (layout visual, com logos, alimentação e rede) e
-  **Dados** (ficha completa de identificação).
+  em formato técnico, com bordas, células mescladas, logos, alimentação
+  redundante e dados de enlace/antena/rede.
 - **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
   individual.
-- A geração usa a biblioteca **SheetJS** no navegador. Se o CDN estiver
-  indisponível, o app baixa automaticamente um `.csv` compatível com Excel.
+- A geração usa a biblioteca **ExcelJS** no navegador, que grava estilos reais
+  no arquivo. Se o CDN estiver indisponível, o app baixa automaticamente um
+  `.csv` compatível com Excel.
 
 ## Interface
 
-- Listagem com busca por site, equipamento, serial, IP, operadora ou disjuntor.
+- Listagem com busca por site, equipamento, serial, IP, operadora, disjuntor,
+  TRIB, direção, modulação, antena e demais dados técnicos.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá, com botão **Imprimir** (A4 paisagem).
 - Confirmação antes de excluir e notificações de sucesso/erro.
@@ -150,4 +155,4 @@ Nova versão**) para que a URL publicada passe a usar o código atualizado.
 - Os logos são representações tipográficas (wordmarks) de Aviat, AFL Engenharia
   e Vivo, sem uso de arquivos de imagem externos.
 - O app precisa de acesso à internet no navegador para carregar React, Carbon,
-  IBM Plex e SheetJS pelos CDNs (unpkg, Google Fonts e SheetJS).
+  IBM Plex e ExcelJS pelos CDNs (unpkg e Google Fonts).

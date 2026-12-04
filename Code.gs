@@ -39,10 +39,25 @@ const FIELDS = [
   { key: 'powerB', label: 'Fonte B', width: 90 },
   { key: 'viaB', label: 'Via B', width: 90 },
   { key: 'breakerB', label: 'Disjuntor B', width: 110 },
-  { key: 'ip', label: 'IP', width: 140 },
-  { key: 'gateway', label: 'Gateway', width: 140 },
+  { key: 'ip', label: 'IP Local', width: 140 },
+  { key: 'gateway', label: 'IP Remoto', width: 140 },
   { key: 'netmask', label: 'Máscara', width: 140 },
   { key: 'notes', label: 'Observações', width: 300 },
+  { key: 'trib', label: 'TRIB', width: 130 },
+  { key: 'panelEthernet', label: 'Painel Ethernet', width: 160 },
+  { key: 'direction', label: 'Direção', width: 140 },
+  { key: 'modulation', label: 'Modulação', width: 130 },
+  { key: 'linkDistance', label: 'Distância do Enlace', width: 150 },
+  { key: 'polarization', label: 'Polarização', width: 130 },
+  { key: 'channelTx', label: 'Canal 1 TX (MHz)', width: 150 },
+  { key: 'channelRx', label: 'Canal 1 RX (MHz)', width: 150 },
+  { key: 'antennaHeight', label: 'Altura da Antena', width: 140 },
+  { key: 'txPower', label: 'Potência TX (dBm)', width: 150 },
+  { key: 'cableLength', label: 'Comprimento do Cabo', width: 160 },
+  { key: 'rxPower', label: 'Potência RX (dBm)', width: 150 },
+  { key: 'antennaModel', label: 'Modelo da Antena', width: 210 },
+  { key: 'azimuth', label: 'Azimute', width: 110 },
+  { key: 'networkGateway', label: 'Gateway', width: 140 },
 ];
 
 const REQUIRED_FIELDS = ['site'];
@@ -155,6 +170,8 @@ function ensureSheet_(sheet) {
     });
 
     try {
+      const existingFilter = sheet.getFilter();
+      if (existingFilter) existingFilter.remove();
       sheet.getRange(1, 1, 1, headers.length).createFilter();
     } catch (err) {
       // Filtro é opcional; algumas contas/planilhas podem bloquear.
@@ -313,6 +330,21 @@ function normalizeBadge_(input) {
     gateway: short(data.gateway),
     netmask: short(data.netmask, '255.255.255.248'),
     notes: text(data.notes).slice(0, 2000),
+    trib: short(data.trib),
+    panelEthernet: short(data.panelEthernet),
+    direction: short(data.direction),
+    modulation: short(data.modulation),
+    linkDistance: short(data.linkDistance),
+    polarization: short(data.polarization),
+    channelTx: short(data.channelTx),
+    channelRx: short(data.channelRx),
+    antennaHeight: short(data.antennaHeight),
+    txPower: short(data.txPower),
+    cableLength: short(data.cableLength),
+    rxPower: short(data.rxPower),
+    antennaModel: short(data.antennaModel),
+    azimuth: short(data.azimuth),
+    networkGateway: short(data.networkGateway),
   };
 
   REQUIRED_FIELDS.forEach((key) => {
@@ -322,7 +354,7 @@ function normalizeBadge_(input) {
     }
   });
 
-  ['ip', 'gateway', 'netmask'].forEach((key) => {
+  ['ip', 'gateway', 'netmask', 'networkGateway'].forEach((key) => {
     if (badge[key] && !isIPv4_(badge[key])) {
       const field = FIELDS.find((item) => item.key === key);
       throw new Error('O campo "' + field.label + '" deve conter um IPv4 válido.');
@@ -362,5 +394,20 @@ function seedExample() {
     gateway: '10.179.195.210',
     netmask: '255.255.255.248',
     notes: 'Crachá de exemplo gerado pelo setup.',
+    trib: '',
+    panelEthernet: '',
+    direction: 'ROPSP',
+    modulation: '1024QAM',
+    linkDistance: '6,84 Km',
+    polarization: 'VERTICAL',
+    channelTx: '23065,00',
+    channelRx: '21833,00',
+    antennaHeight: '12,50m',
+    txPower: '19,00',
+    cableLength: '70m',
+    rxPower: '-38,12',
+    antennaModel: 'PS-23000-41-06-DP-UHP',
+    azimuth: '340,24',
+    networkGateway: '10.179.195.209',
   });
 }

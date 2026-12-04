@@ -21,12 +21,30 @@ const EMPTY_BADGE = {
   gateway: '',
   netmask: '255.255.255.248',
   notes: '',
+  trib: '',
+  panelEthernet: '',
+  direction: '',
+  modulation: '',
+  linkDistance: '',
+  polarization: '',
+  channelTx: '',
+  channelRx: '',
+  antennaHeight: '',
+  txPower: '',
+  cableLength: '',
+  rxPower: '',
+  antennaModel: '',
+  azimuth: '',
+  networkGateway: '',
 };
 
 const BADGE_FIELDS = [
   'site', 'equipment', 'serial', 'manufacturer', 'integrator', 'operator',
   'powerA', 'viaA', 'breakerA', 'powerB', 'viaB', 'breakerB',
   'ip', 'gateway', 'netmask', 'notes',
+  'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance',
+  'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
+  'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
 ];
 
 const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -78,6 +96,7 @@ function validateForm(form) {
     ['ip', 'Informe um IPv4 válido (ex.: 10.179.195.211).'],
     ['gateway', 'Informe um IPv4 válido (ex.: 10.179.195.210).'],
     ['netmask', 'Informe uma máscara IPv4 válida (ex.: 255.255.255.248).'],
+    ['networkGateway', 'Informe um IPv4 válido (ex.: 10.179.195.209).'],
   ].forEach(([key, message]) => {
     if (form[key].trim() && !IPV4_PATTERN.test(form[key].trim())) {
       errors[key] = message;
@@ -129,158 +148,290 @@ function downloadCsv(rows, filename) {
   downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), filename.replace(/\.xlsx$/i, '.csv'));
 }
 
-function exportBadgeExcel(badge) {
-  // Aba 1: layout visual, próximo ao crachá impresso.
-  const layoutRows = [
-    ['Aviat', '', 'AFL ENGENHARIA', '', '', 'vivo'],
-    [],
-    ['SITE', '', 'EQUIPAMENTO', '', 'ALIMENTAÇÃO REDUNDANTE', ''],
-    [badge.site || '', '', badge.equipment || '', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
-    ['', '', '', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
-    [],
-    ['SERIAL NUMBER', '', 'OPERADORA', '', 'REDE', ''],
-    [badge.serial || '', '', badge.operator || '', badge.ip || '', '', ''],
-    ['', '', '', badge.gateway || '', '', ''],
-    ['', '', '', badge.netmask || '', '', ''],
-    [],
-    ['OBSERVAÇÕES', '', '', '', '', ''],
-    [badge.notes || '', '', '', '', '', ''],
-    [],
-    ['AFL ENGENHARIA', '', '', 'AVIAT', '', ''],
-  ];
+const EXCEL_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-  // Aba 2: ficha de dados completa.
-  const dataRows = [
-    ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO', '', '', ''],
-    ['AFL Engenharia · Aviat · Vivo', '', '', ''],
-    [],
-    ['Site', badge.site || ''],
-    ['Equipamento', badge.equipment || ''],
-    ['Serial Number', badge.serial || ''],
-    ['Fabricante', badge.manufacturer || ''],
-    ['Integradora', badge.integrator || ''],
-    ['Operadora', badge.operator || ''],
-    [],
-    ['Alimentação redundante', '', '', ''],
-    ['', 'Fonte', 'Via', 'Disjuntor'],
-    ['Via A', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
-    ['Via B', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
-    [],
-    ['Rede', '', '', ''],
-    ['IP', badge.ip || ''],
-    ['Gateway', badge.gateway || ''],
-    ['Máscara', badge.netmask || ''],
-    [],
-    ['Observações', badge.notes || ''],
-    [],
-    ['Exportado em', formatDateTime(new Date().toISOString())],
-  ];
+function excelBorder(argb) {
+  const side = () => ({ style: 'thin', color: { argb: argb || 'FF595959' } });
+  return { top: side(), left: side(), bottom: side(), right: side() };
+}
 
-  const baseName = ['cracha', fileSlug(badge.site), fileSlug(badge.serial)]
+function excelLabelStyle(cell) {
+  cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF333333' } };
+  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } };
+  cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+}
+
+function excelValueStyle(cell) {
+  cell.font = { name: 'Arial', size: 10, color: { argb: 'FF161616' } };
+  cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+}
+
+async function exportBadgeExcel(badge) {
+  const filenameBase = ['cracha', fileSlug(badge.site), fileSlug(badge.serial)]
     .filter(Boolean)
     .join('-') || 'cracha-microwave';
-  const filename = baseName + '.xlsx';
+  const filename = filenameBase + '.xlsx';
 
-  if (typeof XLSX === 'undefined') {
-    downloadCsv(dataRows, filename);
+  const csvRows = [
+    ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO'],
+    [],
+    ['Equipamento', badge.equipment || ''],
+    ['Estação', badge.site || ''],
+    ['Serial Number', badge.serial || ''],
+    ['TRIB', badge.trib || ''],
+    ['Painel Ethernet', badge.panelEthernet || ''],
+    ['Direção', badge.direction || ''],
+    ['Modulação', badge.modulation || ''],
+    ['Distância do Enlace', badge.linkDistance || ''],
+    ['Polarização', badge.polarization || ''],
+    ['Canal 1 TX (MHz)', badge.channelTx || ''],
+    ['Canal 1 RX (MHz)', badge.channelRx || ''],
+    ['Altura da Antena', badge.antennaHeight || ''],
+    ['Potência TX (dBm)', badge.txPower || ''],
+    ['Comprimento do Cabo', badge.cableLength || ''],
+    ['Potência RX (dBm)', badge.rxPower || ''],
+    ['Modelo da Antena', badge.antennaModel || ''],
+    ['Azimute', badge.azimuth || ''],
+    ['IP Local', badge.ip || ''],
+    ['IP Remoto', badge.gateway || ''],
+    ['Máscara', badge.netmask || ''],
+    ['Gateway', badge.networkGateway || ''],
+    ['Alimentação A', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
+    ['Alimentação B', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
+    ['Observações', badge.notes || ''],
+  ];
+
+  if (typeof ExcelJS === 'undefined') {
+    downloadCsv(csvRows, filename);
     return 'csv';
   }
 
-  const layoutSheet = XLSX.utils.aoa_to_sheet(layoutRows);
-  layoutSheet['!cols'] = [
-    { wch: 20 }, { wch: 24 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
-  ];
-  layoutSheet['!rows'] = [{ hpt: 30 }, { hpt: 8 }, { hpt: 18 }, { hpt: 20 }, { hpt: 20 }, { hpt: 8 }, { hpt: 18 }, { hpt: 20 }, { hpt: 20 }, { hpt: 20 }, { hpt: 10 }, { hpt: 18 }, { hpt: 32 }];
-  layoutSheet['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } },
-    { s: { r: 0, c: 2 }, e: { r: 0, c: 4 } },
-    { s: { r: 2, c: 4 }, e: { r: 2, c: 5 } },
-    { s: { r: 3, c: 0 }, e: { r: 3, c: 1 } },
-    { s: { r: 6, c: 4 }, e: { r: 6, c: 5 } },
-    { s: { r: 7, c: 3 }, e: { r: 7, c: 5 } },
-    { s: { r: 8, c: 3 }, e: { r: 8, c: 5 } },
-    { s: { r: 9, c: 3 }, e: { r: 9, c: 5 } },
-    { s: { r: 11, c: 0 }, e: { r: 11, c: 5 } },
-    { s: { r: 12, c: 0 }, e: { r: 12, c: 5 } },
-    { s: { r: 14, c: 0 }, e: { r: 14, c: 2 } },
-    { s: { r: 14, c: 3 }, e: { r: 14, c: 5 } },
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Microwave Tags';
+  workbook.created = new Date();
+
+  const worksheet = workbook.addWorksheet('Crachá', {
+    views: [{ showGridLines: false }],
+    pageSetup: {
+      paperSize: 9,
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
+      horizontalCentered: true,
+      margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+    },
+  });
+
+  worksheet.columns = [
+    { width: 24 }, { width: 22 }, { width: 16 }, { width: 20 }, { width: 16 }, { width: 19 },
   ];
 
-  const dataSheet = XLSX.utils.aoa_to_sheet(dataRows);
-  dataSheet['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 16 }];
-  dataSheet['!rows'] = [{ hpt: 26 }, { hpt: 18 }];
-  dataSheet['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
-    { s: { r: 3, c: 1 }, e: { r: 3, c: 3 } },
-    { s: { r: 4, c: 1 }, e: { r: 4, c: 3 } },
-    { s: { r: 5, c: 1 }, e: { r: 5, c: 3 } },
-    { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
-    { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
-    { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
-    { s: { r: 10, c: 0 }, e: { r: 10, c: 3 } },
-    { s: { r: 15, c: 0 }, e: { r: 15, c: 3 } },
-    { s: { r: 20, c: 1 }, e: { r: 20, c: 3 } },
-    { s: { r: 22, c: 1 }, e: { r: 22, c: 3 } },
-  ];
+  // Cabeçalho com os logos (wordmarks estilizados).
+  worksheet.getCell('A1').value = 'Aviat';
+  worksheet.getCell('C1').value = 'AFL ENGENHARIA';
+  worksheet.getCell('E1').value = 'vivo';
+  worksheet.mergeCells('A1:B1');
+  worksheet.mergeCells('C1:D1');
+  worksheet.mergeCells('E1:F1');
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, layoutSheet, 'Crachá');
-  XLSX.utils.book_append_sheet(workbook, dataSheet, 'Dados');
-  XLSX.writeFile(workbook, filename, { compression: true });
+  worksheet.getCell('A1').font = { name: 'Arial', size: 16, bold: true, italic: true, color: { argb: 'FF5C9E31' } };
+  worksheet.getCell('C1').font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F3B66' } };
+  worksheet.getCell('E1').font = { name: 'Arial', size: 18, bold: true, italic: true, color: { argb: 'FF660099' } };
+  ['A1', 'C1', 'E1'].forEach((address) => {
+    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
+  });
+
+  const values = {
+    A3: 'EQUIP:', B3: badge.equipment || '', D3: 'TRIB:', E3: badge.trib || '',
+    A4: 'ESTAÇÃO:', B4: badge.site || '', D4: 'Painel Ethernet', E4: badge.panelEthernet || '',
+    A5: 'DIREÇÃO:', B5: badge.direction || '', D5: 'MODULAÇÃO:', E5: badge.modulation || '',
+    A6: 'DISTÂNCIA ENLACE:', B6: badge.linkDistance || '', C6: 'Polariz.', D6: badge.polarization || '',
+    A7: 'CANAL 1 TX (MHz):', B7: badge.channelTx || '', C7: 'V', D7: 'ALIMENTAÇÃO REDUNDANTE',
+    A8: 'CANAL 1 RX (MHz):', B8: badge.channelRx || '', C8: 'V',
+    D8: badge.powerA || '', E8: badge.viaA || '', F8: badge.breakerA || '',
+    A9: 'ALTURA DA ANTENA:', B9: badge.antennaHeight || '',
+    D9: badge.powerB || '', E9: badge.viaB || '', F9: badge.breakerB || '',
+    A10: 'COMP. DO CABO:', B10: badge.cableLength || '',
+    D10: 'POTÊNCIA TX (dBm):', E10: badge.txPower || '',
+    A11: 'IP LOCAL:', B11: badge.ip || '', D11: 'ANTENA:', E11: badge.antennaModel || '',
+    A12: 'IP REMOTO:', B12: badge.gateway || '', D12: 'AZIMUTE:', E12: badge.azimuth || '',
+    A13: 'MASK:', B13: badge.netmask || '', D13: 'Gateway:', E13: badge.networkGateway || '',
+    A14: 'OBSERVAÇÕES',
+    A15: badge.notes || '',
+    A17: 'AFL ENGENHARIA',
+    C17: 'S/N: ' + (badge.serial || ''),
+    E17: 'AVIAT',
+  };
+  Object.keys(values).forEach((address) => {
+    worksheet.getCell(address).value = values[address];
+  });
+
+  const merges = [
+    'B3:C3', 'E3:F3', 'B4:C4', 'E4:F4', 'B5:C5', 'E5:F5',
+    'D6:F6', 'D7:F7', 'E10:F10',
+    'B11:C11', 'E11:F11', 'B12:C12', 'E12:F12', 'B13:C13', 'E13:F13',
+    'A14:F14', 'A15:F15', 'A17:B17', 'C17:D17', 'E17:F17',
+  ];
+  merges.forEach((range) => worksheet.mergeCells(range));
+
+  // Grade e bordas.
+  for (let row = 3; row <= 15; row += 1) {
+    for (let column = 1; column <= 6; column += 1) {
+      worksheet.getCell(row, column).border = excelBorder();
+    }
+  }
+  for (let column = 1; column <= 6; column += 1) {
+    worksheet.getCell(1, column).border = excelBorder();
+    worksheet.getCell(17, column).border = excelBorder();
+  }
+
+  // Rótulos e valores.
+  ['A3', 'D3', 'A4', 'D4', 'A5', 'D5', 'A6', 'C6', 'A7', 'A8', 'A9', 'A10', 'D10', 'A11', 'D11', 'A12', 'D12', 'A13', 'D13', 'A14'].forEach((address) => {
+    excelLabelStyle(worksheet.getCell(address));
+  });
+  ['B3', 'E3', 'B4', 'E4', 'B5', 'E5', 'B6', 'D6', 'B7', 'B8', 'B9', 'B10', 'E10', 'B11', 'E11', 'B12', 'E12', 'B13', 'E13'].forEach((address) => {
+    excelValueStyle(worksheet.getCell(address));
+  });
+  ['C7', 'C8'].forEach((address) => {
+    worksheet.getCell(address).font = { name: 'Arial', size: 10, bold: true };
+    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
+  });
+  ['D8', 'E8', 'F8', 'D9', 'E9', 'F9'].forEach((address) => {
+    worksheet.getCell(address).font = { name: 'Arial', size: 10, bold: true };
+    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
+  });
+  worksheet.getCell('D7').font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF333333' } };
+  worksheet.getCell('D7').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCDCDC' } };
+  worksheet.getCell('D7').alignment = { vertical: 'middle', horizontal: 'center' };
+  worksheet.getCell('A14').font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF333333' } };
+  worksheet.getCell('A14').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCDCDC' } };
+  worksheet.getCell('A14').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  worksheet.getCell('A15').font = { name: 'Arial', size: 9, color: { argb: 'FF333333' } };
+  worksheet.getCell('A15').alignment = { vertical: 'top', horizontal: 'left', wrapText: true, indent: 1 };
+  ['A17', 'C17', 'E17'].forEach((address) => {
+    worksheet.getCell(address).font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF555555' } };
+    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
+  });
+
+  worksheet.getRow(1).height = 42;
+  worksheet.getRow(2).height = 7;
+  for (let row = 3; row <= 13; row += 1) worksheet.getRow(row).height = 23;
+  worksheet.getRow(14).height = 20;
+  worksheet.getRow(15).height = 48;
+  worksheet.getRow(16).height = 7;
+  worksheet.getRow(17).height = 22;
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
   return 'xlsx';
 }
 
-function exportListExcel(badges) {
+async function exportListExcel(badges) {
   const headers = [
-    'Site', 'Equipamento', 'Serial Number', 'Fabricante', 'Integradora', 'Operadora',
+    'Site', 'Equipamento', 'Serial Number', 'TRIB', 'Painel Ethernet', 'Direção',
+    'Modulação', 'Distância do Enlace', 'Polarização', 'Canal 1 TX (MHz)',
+    'Canal 1 RX (MHz)', 'Altura da Antena', 'Potência TX (dBm)', 'Comprimento do Cabo',
+    'Potência RX (dBm)', 'Modelo da Antena', 'Azimute', 'IP Local', 'IP Remoto',
+    'Máscara', 'Gateway', 'Fabricante', 'Integradora', 'Operadora',
     'Fonte A', 'Via A', 'Disjuntor A', 'Fonte B', 'Via B', 'Disjuntor B',
-    'IP', 'Gateway', 'Máscara', 'Observações', 'Criado em', 'Atualizado em',
+    'Observações', 'Criado em', 'Atualizado em',
   ];
 
-  const rows = [
-    headers,
-    ...badges.map((badge) => [
-      badge.site || '',
-      badge.equipment || '',
-      badge.serial || '',
-      badge.manufacturer || '',
-      badge.integrator || '',
-      badge.operator || '',
-      badge.powerA || '',
-      badge.viaA || '',
-      badge.breakerA || '',
-      badge.powerB || '',
-      badge.viaB || '',
-      badge.breakerB || '',
-      badge.ip || '',
-      badge.gateway || '',
-      badge.netmask || '',
-      badge.notes || '',
-      formatDateTime(badge.createdAt),
-      formatDateTime(badge.updatedAt),
-    ]),
-  ];
+  const rows = badges.map((badge) => [
+    badge.site || '',
+    badge.equipment || '',
+    badge.serial || '',
+    badge.trib || '',
+    badge.panelEthernet || '',
+    badge.direction || '',
+    badge.modulation || '',
+    badge.linkDistance || '',
+    badge.polarization || '',
+    badge.channelTx || '',
+    badge.channelRx || '',
+    badge.antennaHeight || '',
+    badge.txPower || '',
+    badge.cableLength || '',
+    badge.rxPower || '',
+    badge.antennaModel || '',
+    badge.azimuth || '',
+    badge.ip || '',
+    badge.gateway || '',
+    badge.netmask || '',
+    badge.networkGateway || '',
+    badge.manufacturer || '',
+    badge.integrator || '',
+    badge.operator || '',
+    badge.powerA || '',
+    badge.viaA || '',
+    badge.breakerA || '',
+    badge.powerB || '',
+    badge.viaB || '',
+    badge.breakerB || '',
+    badge.notes || '',
+    formatDateTime(badge.createdAt),
+    formatDateTime(badge.updatedAt),
+  ]);
 
   const stamp = new Date().toISOString().slice(0, 10);
   const filename = 'crachas-microwave-' + stamp + '.xlsx';
 
-  if (typeof XLSX === 'undefined') {
-    downloadCsv(rows, filename);
+  if (typeof ExcelJS === 'undefined') {
+    downloadCsv([headers, ...rows], filename);
     return 'csv';
   }
 
-  const worksheet = XLSX.utils.aoa_to_sheet(rows);
-  worksheet['!cols'] = [
-    { wch: 26 }, { wch: 26 }, { wch: 20 }, { wch: 16 }, { wch: 20 }, { wch: 14 },
-    { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 },
-    { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 42 }, { wch: 18 }, { wch: 18 },
-  ];
-  worksheet['!autofilter'] = { ref: 'A1:R' + rows.length };
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Microwave Tags';
+  workbook.created = new Date();
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Crachás');
-  XLSX.writeFile(workbook, filename, { compression: true });
+  const worksheet = workbook.addWorksheet('Crachás', {
+    views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
+    pageSetup: {
+      paperSize: 9,
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+    },
+  });
+
+  worksheet.addRow(headers);
+  rows.forEach((row) => worksheet.addRow(row));
+
+  worksheet.getRow(1).height = 30;
+  worksheet.getRow(1).eachCell((cell) => {
+    cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF161616' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+    cell.border = excelBorder('FF161616');
+  });
+
+  for (let row = 2; row <= rows.length + 1; row += 1) {
+    worksheet.getRow(row).height = 18;
+    worksheet.getRow(row).eachCell((cell) => {
+      cell.font = { name: 'Arial', size: 9, color: { argb: 'FF161616' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: false };
+      cell.border = { bottom: { style: 'hair', color: { argb: 'FFD0D0D0' } } };
+    });
+  }
+
+  const widths = [
+    26, 26, 18, 12, 18, 14, 14, 18, 14, 16, 16, 16, 16, 18, 16, 26, 12,
+    16, 16, 16, 16, 16, 18, 14, 10, 10, 12, 10, 10, 12, 42, 18, 18,
+  ];
+  widths.forEach((width, index) => {
+    worksheet.getColumn(index + 1).width = width;
+  });
+
+  worksheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: headers.length },
+  };
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
   return 'xlsx';
 }
 
@@ -636,6 +787,10 @@ function App() {
       [
         badge.site, badge.equipment, badge.serial, badge.ip, badge.gateway,
         badge.breakerA, badge.breakerB, badge.operator, badge.notes,
+        badge.trib, badge.panelEthernet, badge.direction, badge.modulation,
+        badge.linkDistance, badge.polarization, badge.channelTx, badge.channelRx,
+        badge.antennaHeight, badge.txPower, badge.cableLength, badge.rxPower,
+        badge.antennaModel, badge.azimuth, badge.networkGateway,
       ].some((value) => String(value || '').toLowerCase().includes(term))
     );
   }, [badges, query]);
@@ -734,16 +889,16 @@ function App() {
     });
   }
 
-  function handleExportBadge(badge) {
+  async function handleExportBadge(badge) {
     try {
-      const format = exportBadgeExcel(badge);
+      const format = await exportBadgeExcel(badge);
       exportToast(format, 'Crachá de ' + (badge.site || 'Microwave') + ' exportado em .xlsx.');
     } catch (error) {
       setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
     }
   }
 
-  function handleExportList(records) {
+  async function handleExportList(records) {
     if (!records.length) {
       setToast({
         kind: 'error',
@@ -753,7 +908,7 @@ function App() {
       return;
     }
     try {
-      const format = exportListExcel(records);
+      const format = await exportListExcel(records);
       exportToast(format, records.length + ' crachá(s) exportado(s) para .xlsx.');
     } catch (error) {
       setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
@@ -1171,11 +1326,143 @@ function App() {
           </section>
 
           <section className="form-section">
+            <h3 className="form-section__title">Enlace</h3>
+            <p className="form-section__hint">
+              Dados técnicos do radioenlace. Todos os campos são opcionais e aparecem no Excel.
+            </p>
+            <div className="form-grid">
+              <Field
+                id="trib"
+                label="TRIB"
+                value={form.trib}
+                onChange={(value) => setField('trib', value)}
+                placeholder="Ex.: 12345"
+                maxLength={50}
+              />
+              <Field
+                id="panelEthernet"
+                label="Painel Ethernet"
+                value={form.panelEthernet}
+                onChange={(value) => setField('panelEthernet', value)}
+                placeholder="Ex.: Painel 01"
+                maxLength={100}
+              />
+              <Field
+                id="direction"
+                label="Direção"
+                value={form.direction}
+                onChange={(value) => setField('direction', value)}
+                placeholder="Ex.: ROPSP"
+                maxLength={100}
+              />
+              <Field
+                id="modulation"
+                label="Modulação"
+                value={form.modulation}
+                onChange={(value) => setField('modulation', value)}
+                placeholder="Ex.: 1024QAM"
+                maxLength={50}
+              />
+              <Field
+                id="linkDistance"
+                label="Distância do Enlace"
+                value={form.linkDistance}
+                onChange={(value) => setField('linkDistance', value)}
+                placeholder="Ex.: 6,84 Km"
+                maxLength={50}
+              />
+              <Field
+                id="polarization"
+                label="Polarização"
+                value={form.polarization}
+                onChange={(value) => setField('polarization', value)}
+                placeholder="Ex.: VERTICAL"
+                maxLength={50}
+              />
+              <Field
+                id="channelTx"
+                label="Canal 1 TX (MHz)"
+                mono
+                value={form.channelTx}
+                onChange={(value) => setField('channelTx', value)}
+                placeholder="Ex.: 23065,00"
+                maxLength={30}
+              />
+              <Field
+                id="channelRx"
+                label="Canal 1 RX (MHz)"
+                mono
+                value={form.channelRx}
+                onChange={(value) => setField('channelRx', value)}
+                placeholder="Ex.: 21833,00"
+                maxLength={30}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Antena e potência</h3>
+            <div className="form-grid">
+              <Field
+                id="antennaHeight"
+                label="Altura da Antena"
+                value={form.antennaHeight}
+                onChange={(value) => setField('antennaHeight', value)}
+                placeholder="Ex.: 12,50m"
+                maxLength={50}
+              />
+              <Field
+                id="txPower"
+                label="Potência TX (dBm)"
+                mono
+                value={form.txPower}
+                onChange={(value) => setField('txPower', value)}
+                placeholder="Ex.: 19,00"
+                maxLength={30}
+              />
+              <Field
+                id="cableLength"
+                label="Comprimento do Cabo"
+                value={form.cableLength}
+                onChange={(value) => setField('cableLength', value)}
+                placeholder="Ex.: 70m"
+                maxLength={50}
+              />
+              <Field
+                id="rxPower"
+                label="Potência RX (dBm)"
+                mono
+                value={form.rxPower}
+                onChange={(value) => setField('rxPower', value)}
+                placeholder="Ex.: -38,12"
+                maxLength={30}
+              />
+              <Field
+                id="antennaModel"
+                label="Modelo da Antena"
+                value={form.antennaModel}
+                onChange={(value) => setField('antennaModel', value)}
+                placeholder="Ex.: PS-23000-41-06-DP-UHP"
+                maxLength={120}
+              />
+              <Field
+                id="azimuth"
+                label="Azimute"
+                mono
+                value={form.azimuth}
+                onChange={(value) => setField('azimuth', value)}
+                placeholder="Ex.: 340,24"
+                maxLength={30}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
             <h3 className="form-section__title">Rede</h3>
-            <div className="form-grid form-grid--3">
+            <div className="form-grid">
               <Field
                 id="ip"
-                label="IP"
+                label="IP Local"
                 mono
                 value={form.ip}
                 onChange={(value) => setField('ip', value)}
@@ -1185,7 +1472,7 @@ function App() {
               />
               <Field
                 id="gateway"
-                label="Gateway"
+                label="IP Remoto"
                 mono
                 value={form.gateway}
                 onChange={(value) => setField('gateway', value)}
@@ -1201,6 +1488,16 @@ function App() {
                 onChange={(value) => setField('netmask', value)}
                 placeholder="255.255.255.248"
                 error={formErrors.netmask}
+                maxLength={15}
+              />
+              <Field
+                id="networkGateway"
+                label="Gateway"
+                mono
+                value={form.networkGateway}
+                onChange={(value) => setField('networkGateway', value)}
+                placeholder="10.179.195.209"
+                error={formErrors.networkGateway}
                 maxLength={15}
               />
             </div>
