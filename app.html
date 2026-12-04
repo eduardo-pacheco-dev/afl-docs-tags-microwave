@@ -204,7 +204,7 @@ async function exportBadgeExcel(badge) {
     ? badge.channels
     : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
 
-  const filenameBase = ['cracha', fileSlug(badge.site), fileSlug(badge.serial)]
+  const filenameBase = ['cracha', fileSlug(badge.site)]
     .filter(Boolean)
     .join('-') || 'cracha-microwave';
   const filename = filenameBase + '.xlsx';
@@ -232,8 +232,7 @@ async function exportBadgeExcel(badge) {
     ['IP Local', badge.ip || '', 'Antena', badge.antennaModel || ''],
     ['IP Remoto', badge.gateway || '', 'Azimute', badge.azimuth || ''],
     ['Máscara', badge.netmask || '', 'Gateway', badge.networkGateway || ''],
-    ['Observações', badge.notes || ''],
-    ['S/N', badge.serial || '']
+    ['Observações', badge.notes || '']
   );
 
   if (typeof ExcelJS === 'undefined') {
@@ -279,7 +278,7 @@ async function exportBadgeExcel(badge) {
 
   // Linha de empresas.
   worksheet.getCell('A2').value = 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—');
-  worksheet.getCell('D2').value = 'Operadora: ' + (badge.operator || '—') + '   ·   S/N: ' + (badge.serial || '—');
+  worksheet.getCell('D2').value = 'Operadora: ' + (badge.operator || '—');
   worksheet.mergeCells('A2:C2');
   worksheet.mergeCells('D2:F2');
 
@@ -418,8 +417,7 @@ async function exportBadgeExcel(badge) {
 
   addRow([
     { value: 'AFL ENGENHARIA', span: 3, kind: 'footer' },
-    { value: 'S/N: ' + (badge.serial || ''), span: 2, kind: 'footer' },
-    { value: 'AVIAT', kind: 'footer' },
+    { value: 'AVIAT', span: 3, kind: 'footer' },
   ]);
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -753,7 +751,6 @@ function BadgePreview({ badge, id }) {
 
       <div className="badge-footer">
         <span>{value('integrator')}</span>
-        <span>S/N: {value('serial')}</span>
         <span>{value('manufacturer')}</span>
       </div>
     </div>
