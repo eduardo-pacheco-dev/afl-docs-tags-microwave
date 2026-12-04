@@ -249,12 +249,13 @@ async function exportBadgeExcel(badge) {
     views: [{ showGridLines: false }],
     pageSetup: {
       paperSize: 9,
-      orientation: 'landscape',
+      orientation: 'portrait',
       fitToPage: true,
       fitToWidth: 1,
-      fitToHeight: 1,
+      fitToHeight: 0,
       horizontalCentered: true,
-      margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+      // A4 retrato (21 cm) com 4 cm de margem de cada lado = 13 cm úteis.
+      margins: { left: 1.575, right: 1.575, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
     },
   });
 

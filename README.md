@@ -44,7 +44,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 17 |
+| Versão | 18 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -141,6 +141,8 @@ estiver vazia.
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).
 - O crachá tem **13 cm de largura**, tanto na tela quanto na impressão, com
   colunas e fontes ajustadas para manter a legibilidade nessa medida.
+- A exportação Excel é configurada para imprimir com **13 cm de largura** em
+  A4 retrato, usando margens laterais de 4 cm.
 - Confirmação antes de excluir e notificações de sucesso/erro.
 - Layout responsivo seguindo tokens e componentes visuais do Carbon.
 
