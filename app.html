@@ -488,6 +488,11 @@ const ICONS = {
       <path d="M4 26h24v2H4z" />
     </g>
   ),
+  sheet: (
+    <g>
+      <path d="M28 2H4a2 2 0 0 0-2 2v24a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 2v5H4V4zM4 11h8v6H4zm10 0h14v6H14zM4 19h8v6H4zm10 0h14v6H14z" />
+    </g>
+  ),
 };
 
 function Icon({ name, size = 20, className = '' }) {
@@ -741,6 +746,8 @@ function App() {
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
   const [sheetUrl, setSheetUrl] = useState('');
+  const [sheetGid, setSheetGid] = useState('');
+  const [sheetLastColumn, setSheetLastColumn] = useState('AH');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -761,7 +768,12 @@ function App() {
       const rows = await gsRun('listBadges');
       setBadges(Array.isArray(rows) ? rows : []);
       gsRun('getAppInfo')
-        .then((info) => setSheetUrl(info && info.spreadsheetUrl ? info.spreadsheetUrl : ''))
+        .then((info) => {
+          if (!info) return;
+          setSheetUrl(info.spreadsheetUrl || '');
+          setSheetGid(info.gid === undefined || info.gid === null ? '' : String(info.gid));
+          setSheetLastColumn(info.lastColumn || 'AG');
+        })
         .catch(() => {});
     } catch (error) {
       setLoadError(cleanError(error));
@@ -912,6 +924,38 @@ function App() {
       exportToast(format, records.length + ' crachá(s) exportado(s) para .xlsx.');
     } catch (error) {
       setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
+    }
+  }
+
+  function badgeSheetUrl(badge) {
+    if (!sheetUrl || !sheetGid || !badge || !badge.row) return '';
+    return sheetUrl + '#gid=' + sheetGid + '&range=A' + badge.row + ':' + sheetLastColumn + badge.row;
+  }
+
+  async function openBadgeInSheets(badge) {
+    const directUrl = badgeSheetUrl(badge);
+    if (directUrl) {
+      window.open(directUrl, '_blank', 'noopener');
+      return;
+    }
+
+    // Fallback: abre uma aba imediatamente (evita bloqueio de popup) e
+    // redireciona quando o backend devolve a linha exata.
+    const popup = window.open('', '_blank');
+    try {
+      const link = await gsRun('getBadgeSheetLink', badge.id);
+      if (popup) {
+        popup.location.href = link.url;
+      } else {
+        window.open(link.url, '_blank', 'noopener');
+      }
+    } catch (error) {
+      if (popup) popup.close();
+      setToast({
+        kind: 'error',
+        title: 'Não foi possível abrir o Google Sheets',
+        message: cleanError(error),
+      });
     }
   }
 
@@ -1121,6 +1165,15 @@ function App() {
                           onClick={() => handleExportBadge(badge)}
                         >
                           <Icon name="download" size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="cds--btn cds--btn--ghost"
+                          title="Editar no Google Sheets"
+                          aria-label={'Editar crachá de ' + (badge.site || '') + ' no Google Sheets'}
+                          onClick={() => openBadgeInSheets(badge)}
+                        >
+                          <Icon name="sheet" size={18} />
                         </button>
                         <button
                           type="button"
@@ -1566,6 +1619,9 @@ function App() {
               <p className="preview-toolbar__hint">
                 Layout pronto para impressão em A4 paisagem. Confira os dados antes de imprimir.
               </p>
+              <AppButton kind="ghost" icon="sheet" onClick={() => openBadgeInSheets(preview)}>
+                Editar no Google Sheets
+              </AppButton>
             </div>
             <div className="badge-stage">
               <BadgePreview badge={preview} id="badge-print" />

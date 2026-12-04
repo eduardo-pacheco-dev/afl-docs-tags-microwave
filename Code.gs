@@ -196,7 +196,11 @@ function listBadges() {
 
   const values = sheet.getRange(2, 1, lastRow - 1, FIELDS.length).getValues();
   return values
-    .map(rowToBadge_)
+    .map((row, index) => {
+      const badge = rowToBadge_(row);
+      badge.row = index + 2; // linha real na planilha (cabeçalho = 1)
+      return badge;
+    })
     .filter((badge) => badge.id)
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
@@ -268,13 +272,51 @@ function getAppInfo() {
     spreadsheetId: spreadsheet.getId(),
     spreadsheetUrl: spreadsheet.getUrl(),
     sheetName: CONFIG.sheetName,
+    gid: sheet.getSheetId(),
+    lastColumn: columnLetter_(FIELDS.length),
     count: Math.max(sheet.getLastRow() - 1, 0),
+  };
+}
+
+/**
+ * Devolve o link direto para a linha do crachá no Google Sheets.
+ * Usado como fallback caso o cliente ainda não tenha o gid/linha em memória.
+ */
+function getBadgeSheetLink(id) {
+  const badgeId = String(id || '').trim();
+  if (!badgeId) throw new Error('Registro inválido.');
+
+  const sheet = getSheet_();
+  const rowIndex = findRowById_(sheet, badgeId);
+  if (!rowIndex) throw new Error('Crachá não encontrado. Ele pode ter sido excluído.');
+
+  const spreadsheet = sheet.getParent();
+  const gid = sheet.getSheetId();
+  const range = sheet.getRange(rowIndex, 1, 1, FIELDS.length).getA1Notation();
+
+  return {
+    url: spreadsheet.getUrl() + '#gid=' + gid + '&range=' + range,
+    spreadsheetUrl: spreadsheet.getUrl(),
+    row: rowIndex,
+    gid: gid,
+    lastColumn: columnLetter_(FIELDS.length),
   };
 }
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+function columnLetter_(columnNumber) {
+  let letter = '';
+  let number = Number(columnNumber);
+  while (number > 0) {
+    const remainder = (number - 1) % 26;
+    letter = String.fromCharCode(65 + remainder) + letter;
+    number = Math.floor((number - 1) / 26);
+  }
+  return letter;
+}
 
 function findRowById_(sheet, id) {
   const lastRow = sheet.getLastRow();
