@@ -1,0 +1,141 @@
+# Microwave Tags — Crachás de identificação
+
+Aplicação web para **criar, visualizar, editar, excluir e imprimir** crachás de
+identificação dos enlaces de microwave, com base no layout de campo da AFL
+Engenharia / Aviat / Vivo.
+
+- **Front-end:** React 18 + IBM Carbon Design System + IBM Plex (Sans e Mono)
+- **Hospedagem:** Google Apps Script (Web App)
+- **Persistência:** Google Sheets
+- **Backend:** `Code.gs` (`google.script.run`)
+
+## Estrutura
+
+```
+.
+├── Code.gs            # Backend: CRUD, planilha, validação e setup
+├── index.html         # Shell HTML + CDNs (React, Babel, Carbon, Plex)
+├── styles.html        # Estilos complementares ao Carbon + layout do crachá
+├── app.html           # Aplicação React (JSX via Babel Standalone)
+├── appsscript.json    # Manifesto do projeto Apps Script
+└── .clasp.json        # Vínculo com o projeto Apps Script
+```
+
+## Campos do crachá
+
+Os campos foram modelados a partir da imagem de referência:
+
+| Grupo | Campos |
+| --- | --- |
+| Identificação | Site, Equipamento, Serial Number, Fabricante, Integradora, Operadora |
+| Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
+| Rede | IP (`10.179.195.211`), Gateway (`10.179.195.210`), Máscara (`255.255.255.248`) |
+| Extra | Observações |
+
+O layout do crachá reproduz os três logos (Aviat, AFL Engenharia e Vivo), a
+tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
+
+## Implantação atual
+
+| Item | Valor |
+| --- | --- |
+| URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
+| Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
+| Versão | 2 |
+| Executar como | proprietário que realizou o deploy |
+| Acesso | somente o proprietário (`MYSELF`) |
+
+Para liberar o acesso à equipe, abra **Implantar → Gerenciar implantações**,
+edite a implantação e escolha o acesso adequado (por exemplo, “Qualquer pessoa
+na organização”). Se alterar o código depois, crie uma **nova versão** e
+atualize a implantação.
+
+## Primeiro deploy
+
+Pré-requisitos: conta Google com acesso ao projeto Apps Script e
+[`clasp`](https://github.com/google/clasp) instalado.
+
+```bash
+npm install -g @google/clasp
+clasp login
+clasp push
+```
+
+No editor do Apps Script:
+
+1. Execute a função **`setup`** uma vez para criar/validar a planilha.
+   Isso cria automaticamente uma planilha chamada **“Microwave · Crachás”** e
+   mostra a URL dela no log.
+2. Faça o deploy: **Implantar → Nova implantação → App da Web**.
+   - **Executar como:** `Eu` (importante para todos usarem a mesma planilha)
+   - **Quem tem acesso:** conforme a política da organização
+3. Abra a URL do Web App.
+
+> Na primeira abertura o app também cria a planilha automaticamente, caso o
+> `setup` ainda não tenha sido executado.
+
+### Usar uma planilha existente
+
+Execute no editor do Apps Script:
+
+```js
+setSpreadsheetId('ID_DA_PLANILHA')
+```
+
+O ID fica salvo nas **Script Properties** do projeto. Depois disso, execute
+`setup` novamente para garantir a aba `Crachas` e o cabeçalho.
+
+### Opcional: registro de exemplo
+
+```js
+seedExample()
+```
+
+Cria um crachá com os dados da imagem de referência, somente se a planilha
+estiver vazia.
+
+## Como funciona a persistência
+
+- Aba **`Crachas`**, com cabeçalho e colunas em texto (evita fórmulas e
+  interpretação automática de datas).
+- Cada registro recebe `ID` (UUID), `Criado em` e `Atualizado em` (ISO 8601).
+- `createBadge`, `updateBadge` e `deleteBadge` usam `LockService` para evitar
+  gravações concorrentes.
+- O front-end acessa o backend apenas via `google.script.run`; a planilha não é
+  exposta diretamente.
+- O ID da planilha é armazenado em **Script Properties** e pode ser trocado com
+  `setSpreadsheetId`.
+
+## Interface
+
+- Listagem com busca por site, equipamento, serial, IP, operadora ou disjuntor.
+- Modal de criação/edição com validação de campos obrigatórios e IPv4.
+- Pré-visualização fiel ao crachá, com botão **Imprimir** (A4 paisagem).
+- Confirmação antes de excluir e notificações de sucesso/erro.
+- Layout responsivo seguindo tokens e componentes visuais do Carbon.
+
+## Desenvolvimento
+
+O front-end usa **Babel Standalone** no navegador para compilar o JSX. Isso
+mantém o projeto simples de publicar no Apps Script, sem etapa de build.
+
+Para alterar os logos, campos ou o layout do crachá, edite:
+
+- `app.html` → componente `BadgePreview` e formulário.
+- `styles.html` → classes `.badge-*`.
+
+Após alterações:
+
+```bash
+clasp push
+```
+
+E crie uma nova versão do deployment (**Gerenciar implantações → Editar →
+Nova versão**) para que a URL publicada passe a usar o código atualizado.
+
+## Observações
+
+- Os logos são representações tipográficas (wordmarks) de Aviat, AFL Engenharia
+  e Vivo, sem uso de arquivos de imagem externos.
+- O app precisa de acesso à internet no navegador para carregar React, Carbon e
+  IBM Plex pelos CDNs (unpkg e Google Fonts).

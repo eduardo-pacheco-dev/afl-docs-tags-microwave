@@ -1,0 +1,1077 @@
+const { useEffect, useMemo, useState } = React;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const EMPTY_BADGE = {
+  site: '',
+  equipment: 'Microwave',
+  serial: '',
+  manufacturer: 'Aviat',
+  integrator: 'AFL Engenharia',
+  operator: 'Vivo',
+  powerA: 'DC-48',
+  viaA: 'VIA A',
+  breakerA: 'DJC 01',
+  powerB: 'DC-48',
+  viaB: 'VIA B',
+  breakerB: 'DJC 02',
+  ip: '',
+  gateway: '',
+  netmask: '255.255.255.248',
+  notes: '',
+};
+
+const BADGE_FIELDS = [
+  'site', 'equipment', 'serial', 'manufacturer', 'integrator', 'operator',
+  'powerA', 'viaA', 'breakerA', 'powerB', 'viaB', 'breakerB',
+  'ip', 'gateway', 'netmask', 'notes',
+];
+
+const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+
+function gsRun(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    if (!window.google || !google.script || !google.script.run) {
+      reject(new Error('API do Apps Script indisponível. Abra o app pela URL publicada.'));
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler((error) => reject(new Error(cleanError(error))))
+      [fn](...args);
+  });
+}
+
+function cleanError(error) {
+  const message = error && error.message ? error.message : String(error || 'Erro inesperado.');
+  return message.replace(/^Exception:\s*/i, '');
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function toFormValues(badge) {
+  const values = { ...EMPTY_BADGE };
+  BADGE_FIELDS.forEach((key) => {
+    values[key] = badge && badge[key] ? String(badge[key]) : '';
+  });
+  return values;
+}
+
+function validateForm(form) {
+  const errors = {};
+  if (!form.site.trim()) errors.site = 'Informe o site do equipamento.';
+
+  [
+    ['ip', 'Informe um IPv4 válido (ex.: 10.179.195.211).'],
+    ['gateway', 'Informe um IPv4 válido (ex.: 10.179.195.210).'],
+    ['netmask', 'Informe uma máscara IPv4 válida (ex.: 255.255.255.248).'],
+  ].forEach(([key, message]) => {
+    if (form[key].trim() && !IPV4_PATTERN.test(form[key].trim())) {
+      errors[key] = message;
+    }
+  });
+
+  return errors;
+}
+
+// ---------------------------------------------------------------------------
+// Ícones (Carbon inline, 32x32)
+// ---------------------------------------------------------------------------
+
+const ICONS = {
+  add: <path d="M17 15V8h-2v7H8v2h7v7h2v-7h7v-2z" />,
+  close: <path d="M24 9.321 22.679 8 16 14.679 9.321 8 8 9.321 14.679 16 8 22.679 9.321 24 16 17.321 22.679 24 24 22.679 17.321 16z" />,
+  search: <path d="M29 27.586l-7.552-7.552a11.018 11.018 0 1 0-1.414 1.414L27.586 29zM4 13a9 9 0 1 1 9 9 9.01 9.01 0 0 1-9-9z" />,
+  edit: <path d="M2 26h28v2H2zM25.4 9c.8-.8.8-2 0-2.8l-3.6-3.6c-.8-.8-2-.8-2.8 0l-15 15V24h6.4l15-15zm-5-5L24 7.6l-3 3L17.4 7l3-3zM6 22v-3.6l10-10 3.6 3.6-10 10H6z" />,
+  trash: (
+    <g>
+      <path d="M12 12h2v12h-2zM18 12h2v12h-2z" />
+      <path d="M4 6v2h2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8h2V6zm4 22V8h16v20z" />
+      <path d="M16 2h-4a2 2 0 0 0-2 2v2h2V4h4v2h2V4a2 2 0 0 0-2-2z" />
+    </g>
+  ),
+  view: (
+    <g>
+      <path d="M30.94 15.66A16.69 16.69 0 0 0 16 5 16.69 16.69 0 0 0 1.06 15.66a1 1 0 0 0 0 .68A16.69 16.69 0 0 0 16 27a16.69 16.69 0 0 0 14.94-10.66 1 1 0 0 0 0-.68zM16 25c-5.3 0-10.9-3.93-12.93-9C5.1 10.93 10.7 7 16 7s10.9 3.93 12.93 9C26.9 21.07 21.3 25 16 25z" />
+      <path d="M16 10a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4z" />
+    </g>
+  ),
+  warning: (
+    <g>
+      <path d="M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2zm0 26a12 12 0 1 1 12-12 12 12 0 0 1-12 12z" />
+      <path d="M15 9h2v10h-2zM15 21h2v2h-2z" />
+    </g>
+  ),
+  check: (
+    <g>
+      <path d="M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2zm0 26a12 12 0 1 1 12-12 12 12 0 0 1-12 12z" />
+      <path d="M13 20.6l-4.3-4.3-1.4 1.4 5.7 5.7 12-12-1.4-1.4z" />
+    </g>
+  ),
+  broadcast: (
+    <g>
+      <circle cx="16" cy="24" r="2" />
+      <path d="M16 20a4 4 0 0 1 4 4h2a6 6 0 0 0-6-6z" />
+      <path d="M16 14a10 10 0 0 1 10 10h2A12 12 0 0 0 16 12z" />
+      <path d="M16 8A16 16 0 0 1 32 24h-2A14 14 0 0 0 16 10z" />
+    </g>
+  ),
+  arrowUpRight: (
+    <g>
+      <path d="M10 6v2h12.59L6 24.59 7.41 26 24 9.41V22h2V6H10z" />
+    </g>
+  ),
+};
+
+function Icon({ name, size = 20, className = '' }) {
+  return (
+    <svg
+      focusable="false"
+      preserveAspectRatio="xMidYMid meet"
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      {ICONS[name] || null}
+    </svg>
+  );
+}
+
+function AppButton({ kind = 'tertiary', icon, children, className = '', ...props }) {
+  return (
+    <button type="button" className={'cds--btn cds--btn--' + kind + ' app-btn ' + className} {...props}>
+      {icon ? <Icon name={icon} size={16} /> : null}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Componentes de formulário
+// ---------------------------------------------------------------------------
+
+function Field({ id, label, value, onChange, placeholder, required, error, mono, maxLength, help }) {
+  return (
+    <div className="cds--form-item">
+      <label htmlFor={id} className="cds--label">
+        {label}
+        {required ? <span className="req"> *</span> : null}
+      </label>
+      <div className="cds--text-input__field-outer-wrapper">
+        <div className="cds--text-input__field-wrapper">
+          <input
+            id={id}
+            type="text"
+            className={'cds--text-input' + (mono ? ' mono-input' : '') + (error ? ' cds--text-input--invalid' : '')}
+            value={value || ''}
+            placeholder={placeholder}
+            maxLength={maxLength || 200}
+            onChange={(event) => onChange(event.target.value)}
+            aria-invalid={error ? 'true' : 'false'}
+            aria-describedby={error ? id + '-error' : undefined}
+          />
+        </div>
+      </div>
+      {error ? <div className="form-error" id={id + '-error'}>{error}</div> : null}
+      {!error && help ? <div className="field-help">{help}</div> : null}
+    </div>
+  );
+}
+
+function Modal({ open, title, label, onClose, children, footer, className = '' }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return ReactDOM.createPortal(
+    <div
+      className="cds--modal is-visible"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className={'cds--modal-container ' + className}>
+        <div className="cds--modal-header">
+          {label ? <p className="cds--modal-header__label">{label}</p> : null}
+          <h2 className="cds--modal-header__heading">{title}</h2>
+          <button type="button" className="cds--modal-close" aria-label="Fechar" onClick={onClose}>
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+        <div className="cds--modal-content">{children}</div>
+        {footer ? <div className="cds--modal-footer">{footer}</div> : null}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Crachá
+// ---------------------------------------------------------------------------
+
+function BrandLogos() {
+  return (
+    <div className="badge-logos">
+      <div className="logo logo-aviat">
+        <svg className="aviat-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M8 30C10 18 18 8 33 5c-1 12-9 22-22 26 8-4 14-11 18-20-8 6-14 14-17 23z" fill="#7ac143" />
+          <path d="M4 33c8-2 15-1 22 3-8 2-15 1-22-3z" fill="#4e9a2f" />
+        </svg>
+        <span className="aviat-word">Aviat</span>
+      </div>
+
+      <div className="logo logo-afl">
+        <b>AFL</b>
+        <small>ENGENHARIA</small>
+      </div>
+
+      <div className="logo logo-vivo">
+        <span>vivo</span>
+        <span className="vivo-star">✳</span>
+      </div>
+    </div>
+  );
+}
+
+function BadgePreview({ badge, id }) {
+  const value = (key, fallback) => badge[key] || fallback || '—';
+
+  return (
+    <div className="badge-canvas" id={id || 'badge-print'}>
+      <BrandLogos />
+
+      <div className="badge-main">
+        <div className="badge-meta">
+          <div className="meta-item">
+            <span className="meta-label">Site</span>
+            <span className="meta-value">{value('site')}</span>
+          </div>
+          <div className="meta-item">
+            <span className="meta-label">Equipamento</span>
+            <span className="meta-value">{value('equipment')}</span>
+          </div>
+          <div className="meta-item">
+            <span className="meta-label">Serial Number</span>
+            <span className="meta-value mono">{value('serial')}</span>
+          </div>
+          <div className="meta-item">
+            <span className="meta-label">Operadora</span>
+            <span className="meta-value">{value('operator')}</span>
+          </div>
+        </div>
+
+        <div className="badge-power">
+          <table>
+            <tbody>
+              <tr>
+                <td>{value('powerA')}</td>
+                <td>{value('viaA')}</td>
+                <td>{value('breakerA')}</td>
+              </tr>
+              <tr>
+                <td>{value('powerB')}</td>
+                <td>{value('viaB')}</td>
+                <td>{value('breakerB')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="badge-network">
+        <table>
+          <tbody>
+            <tr><td>{value('ip')}</td></tr>
+            <tr><td>{value('gateway')}</td></tr>
+            <tr><td>{value('netmask')}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      {badge.notes ? <p className="badge-notes">{badge.notes}</p> : null}
+
+      <div className="badge-footer">
+        <span>{value('integrator')}</span>
+        <span>{value('manufacturer')}</span>
+      </div>
+    </div>
+  );
+}
+
+function printBadge(badge) {
+  const node = document.getElementById('badge-print');
+  if (!node) return;
+
+  let popup = null;
+  try {
+    popup = window.open('', '_blank');
+  } catch (error) {
+    popup = null;
+  }
+
+  if (!popup) {
+    window.print();
+    return;
+  }
+
+  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map((element) => element.outerHTML)
+    .join('\n');
+
+  popup.document.open();
+  popup.document.write(
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Crachá</title>' +
+    styles +
+    '<style>' +
+    'html,body{margin:0;background:#fff}' +
+    'body{padding:10mm;font-family:"IBM Plex Sans",sans-serif}' +
+    '.badge-canvas{max-width:none;width:100%;border:1px solid #000}' +
+    '@page{size:A4 landscape;margin:10mm}' +
+    '</style></head><body>' +
+    node.outerHTML +
+    '</body></html>'
+  );
+  popup.document.close();
+  popup.document.title = 'Crachá · ' + (badge && badge.site ? badge.site : 'Microwave');
+
+  setTimeout(() => {
+    try {
+      popup.focus();
+      popup.print();
+    } catch (error) {
+      window.print();
+    }
+  }, 700);
+}
+
+// ---------------------------------------------------------------------------
+// App
+// ---------------------------------------------------------------------------
+
+function App() {
+  const [badges, setBadges] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [query, setQuery] = useState('');
+  const [sheetUrl, setSheetUrl] = useState('');
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ ...EMPTY_BADGE });
+  const [formErrors, setFormErrors] = useState({});
+  const [formAlert, setFormAlert] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [preview, setPreview] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  async function loadBadges(silent) {
+    if (!silent) setLoading(true);
+    setLoadError('');
+    try {
+      const rows = await gsRun('listBadges');
+      setBadges(Array.isArray(rows) ? rows : []);
+      gsRun('getAppInfo')
+        .then((info) => setSheetUrl(info && info.spreadsheetUrl ? info.spreadsheetUrl : ''))
+        .catch(() => {});
+    } catch (error) {
+      setLoadError(cleanError(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadBadges();
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const filteredBadges = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return badges;
+    return badges.filter((badge) =>
+      [
+        badge.site, badge.equipment, badge.serial, badge.ip, badge.gateway,
+        badge.breakerA, badge.breakerB, badge.operator, badge.notes,
+      ].some((value) => String(value || '').toLowerCase().includes(term))
+    );
+  }, [badges, query]);
+
+  const sitesCount = useMemo(
+    () => new Set(badges.map((badge) => (badge.site || '').trim()).filter(Boolean)).size,
+    [badges]
+  );
+
+  const lastUpdate = badges.length ? badges[0].updatedAt : '';
+
+  function openCreate() {
+    setEditing(null);
+    setForm({ ...EMPTY_BADGE });
+    setFormErrors({});
+    setFormAlert('');
+    setFormOpen(true);
+  }
+
+  function openEdit(badge) {
+    setEditing(badge);
+    setForm(toFormValues(badge));
+    setFormErrors({});
+    setFormAlert('');
+    setFormOpen(true);
+  }
+
+  function closeForm() {
+    if (saving) return;
+    setFormOpen(false);
+    setFormAlert('');
+  }
+
+  function setField(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setFormErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  async function saveBadge(event) {
+    if (event) event.preventDefault();
+    const errors = validateForm(form);
+    setFormErrors(errors);
+    setFormAlert('');
+    if (Object.keys(errors).length) return;
+
+    setSaving(true);
+    try {
+      if (editing) {
+        await gsRun('updateBadge', editing.id, form);
+      } else {
+        await gsRun('createBadge', form);
+      }
+      const site = form.site.trim();
+      setFormOpen(false);
+      setToast({
+        kind: 'success',
+        title: editing ? 'Crachá atualizado' : 'Crachá criado',
+        message: site + ' foi ' + (editing ? 'atualizado' : 'cadastrado') + ' com sucesso.',
+      });
+      await loadBadges(true);
+    } catch (error) {
+      setFormAlert(cleanError(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    setDeletingBusy(true);
+    try {
+      const site = deleting.site;
+      await gsRun('deleteBadge', deleting.id);
+      setDeleting(null);
+      setToast({ kind: 'success', title: 'Crachá excluído', message: site + ' foi removido da planilha.' });
+      await loadBadges(true);
+    } catch (error) {
+      setToast({ kind: 'error', title: 'Não foi possível excluir', message: cleanError(error) });
+    } finally {
+      setDeletingBusy(false);
+    }
+  }
+
+  const totalLabel = loading ? '…' : badges.length;
+  const sitesLabel = loading ? '…' : sitesCount;
+
+  return (
+    <React.Fragment>
+      <header className="cds--header app-header">
+        <a
+          className="cds--header__name"
+          href="#"
+          onClick={(event) => event.preventDefault()}
+          aria-label="Microwave Badge Manager"
+        >
+          <span className="app-header__mark"><Icon name="broadcast" size={18} /></span>
+          <span className="app-header__prefix">AFL · Vivo</span>
+          <span>Microwave Tags</span>
+        </a>
+        <nav className="app-header__nav" aria-label="Links úteis">
+          {sheetUrl ? (
+            <a className="app-header__link" href={sheetUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="arrowUpRight" size={14} />
+              <span>Google Sheets</span>
+            </a>
+          ) : null}
+        </nav>
+      </header>
+
+      <main className="page">
+        <section className="page-heading">
+          <div>
+            <p className="page-eyebrow">AFL Engenharia · Vivo</p>
+            <h1>Crachás de identificação</h1>
+            <p className="page-description">
+              Cadastre, edite e imprima as tags dos enlaces de microwave. Os dados são
+              persistidos automaticamente em uma planilha do Google Sheets.
+            </p>
+          </div>
+          <AppButton kind="primary" icon="add" onClick={openCreate}>Novo crachá</AppButton>
+        </section>
+
+        <section className="metrics" aria-label="Resumo">
+          <div className="metric">
+            <span className="metric__label">Crachás cadastrados</span>
+            <span className="metric__value">{totalLabel}</span>
+          </div>
+          <div className="metric">
+            <span className="metric__label">Sites únicos</span>
+            <span className="metric__value">{sitesLabel}</span>
+          </div>
+          <div className="metric">
+            <span className="metric__label">Última atualização</span>
+            <span className="metric__value metric__value--small">
+              {lastUpdate ? formatDateTime(lastUpdate) : '—'}
+              {sheetUrl ? (
+                <a className="metric__hint" href={sheetUrl} target="_blank" rel="noopener noreferrer">
+                  Abrir planilha
+                </a>
+              ) : (
+                <span className="metric__hint">Persistência no Google Sheets</span>
+              )}
+            </span>
+          </div>
+        </section>
+
+        {loadError ? (
+          <div className="load-error" role="alert">
+            <span className="load-error__icon"><Icon name="warning" size={20} /></span>
+            <div className="load-error__content">
+              <strong>Não foi possível carregar os crachás</strong>
+              <p>{loadError}</p>
+            </div>
+            <button type="button" className="cds--btn cds--btn--tertiary" onClick={() => loadBadges()}>
+              Tentar novamente
+            </button>
+          </div>
+        ) : null}
+
+        <section className="table-card" aria-label="Lista de crachás">
+          <div className="table-toolbar">
+            <div className="search-wrap">
+              <div className="cds--search" role="search">
+                <div className="cds--search-magnifier" aria-hidden="true">
+                  <Icon name="search" size={16} />
+                </div>
+                <input
+                  type="search"
+                  className="cds--search-input"
+                  placeholder="Buscar por site, serial, IP ou disjuntor"
+                  aria-label="Buscar crachás"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className="cds--search-close"
+                    aria-label="Limpar busca"
+                    onClick={() => setQuery('')}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <div className="toolbar-side">
+              <span className="result-count">{filteredBadges.length} de {badges.length} registros</span>
+              <AppButton kind="ghost" onClick={() => loadBadges()} disabled={loading}>Atualizar</AppButton>
+            </div>
+          </div>
+
+          <div className="table-scroll">
+            <table className="cds--data-table cds--data-table--zebra">
+              <thead>
+                <tr>
+                  <th scope="col"><span className="cds--table-header-label">Site / Equipamento</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Serial Number</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Alimentação</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Rede</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Atualizado em</span></th>
+                  <th scope="col" style={{ textAlign: 'right' }}>
+                    <span className="cds--table-header-label">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, index) => (
+                    <tr className="skeleton-row" key={'skeleton-' + index}>
+                      {Array.from({ length: 6 }).map((__, cell) => (
+                        <td key={cell}><div className="skeleton" style={{ width: cell === 0 ? '70%' : '55%' }} /></td>
+                      ))}
+                    </tr>
+                  ))
+                ) : null}
+
+                {!loading && filteredBadges.map((badge) => (
+                  <tr key={badge.id}>
+                    <td>
+                      <div className="cell-stack">
+                        <strong>{badge.site || '—'}</strong>
+                        <span className="cell-muted">
+                          {badge.equipment || 'Microwave'}{badge.operator ? ' · ' + badge.operator : ''}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="mono">{badge.serial || '—'}</span>
+                    </td>
+                    <td>
+                      <div className="tag-pair">
+                        <span className="cds--tag cds--tag--cool-gray app-tag" title="Alimentação A">
+                          <span className="cds--tag__label">
+                            {(badge.viaA || 'A') + (badge.breakerA ? ' · ' + badge.breakerA : '')}
+                          </span>
+                        </span>
+                        <span className="cds--tag cds--tag--cool-gray app-tag" title="Alimentação B">
+                          <span className="cds--tag__label">
+                            {(badge.viaB || 'B') + (badge.breakerB ? ' · ' + badge.breakerB : '')}
+                          </span>
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="cell-stack">
+                        <span className="mono">{badge.ip || '—'}</span>
+                        <span className="cell-muted">{badge.netmask || ''}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="cell-muted">{formatDateTime(badge.updatedAt)}</span>
+                    </td>
+                    <td>
+                      <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          className="cds--btn cds--btn--ghost"
+                          title="Visualizar e imprimir"
+                          aria-label={'Visualizar crachá de ' + (badge.site || '')}
+                          onClick={() => setPreview(badge)}
+                        >
+                          <Icon name="view" size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="cds--btn cds--btn--ghost"
+                          title="Editar"
+                          aria-label={'Editar crachá de ' + (badge.site || '')}
+                          onClick={() => openEdit(badge)}
+                        >
+                          <Icon name="edit" size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="cds--btn cds--btn--ghost cds--btn--danger-ghost"
+                          title="Excluir"
+                          aria-label={'Excluir crachá de ' + (badge.site || '')}
+                          onClick={() => setDeleting(badge)}
+                        >
+                          <Icon name="trash" size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {!loading && badges.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-state__icon"><Icon name="broadcast" size={56} /></div>
+              <h3>Nenhum crachá cadastrado</h3>
+              <p>
+                Crie o primeiro crachá para identificar os equipamentos de microwave
+                do site. Os registros ficam salvos no Google Sheets.
+              </p>
+              <AppButton kind="primary" icon="add" onClick={openCreate}>Criar primeiro crachá</AppButton>
+            </div>
+          ) : null}
+
+          {!loading && badges.length > 0 && filteredBadges.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-state__icon"><Icon name="search" size={48} /></div>
+              <h3>Nenhum resultado para “{query}”</h3>
+              <p>Tente buscar por site, serial, IP, operadora ou disjuntor.</p>
+              <AppButton kind="tertiary" onClick={() => setQuery('')}>Limpar busca</AppButton>
+            </div>
+          ) : null}
+        </section>
+
+        <footer className="page-footer">
+          <span>Microwave Tags · Carbon Design System · IBM Plex</span>
+          <span>Dados persistidos no Google Sheets</span>
+        </footer>
+      </main>
+
+      <Modal
+        open={formOpen}
+        title={editing ? 'Editar crachá' : 'Novo crachá'}
+        label="Identificação de campo"
+        onClose={closeForm}
+        footer={
+          <React.Fragment>
+            <button type="button" className="cds--btn cds--btn--secondary" onClick={closeForm} disabled={saving}>
+              Cancelar
+            </button>
+            <button type="submit" form="badge-form" className="cds--btn cds--btn--primary" disabled={saving}>
+              {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Criar crachá'}
+            </button>
+          </React.Fragment>
+        }
+      >
+        <form id="badge-form" onSubmit={saveBadge} noValidate>
+          {formAlert ? (
+            <div className="cds--inline-notification cds--inline-notification--error form-alert" role="alert">
+              <div className="cds--inline-notification__details">
+                <div className="cds--inline-notification__text-wrapper">
+                  <p className="cds--inline-notification__title">Não foi possível salvar</p>
+                  <div className="cds--inline-notification__subtitle">{formAlert}</div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <section className="form-section">
+            <h3 className="form-section__title">Identificação</h3>
+            <div className="form-grid">
+              <Field
+                id="site"
+                label="Site"
+                required
+                value={form.site}
+                onChange={(value) => setField('site', value)}
+                placeholder="Ex.: DC-48 · São Paulo"
+                error={formErrors.site}
+                maxLength={200}
+              />
+              <Field
+                id="equipment"
+                label="Equipamento"
+                value={form.equipment}
+                onChange={(value) => setField('equipment', value)}
+                placeholder="Ex.: Microwave Aviat"
+                maxLength={200}
+              />
+              <Field
+                id="serial"
+                label="Serial Number"
+                mono
+                value={form.serial}
+                onChange={(value) => setField('serial', value)}
+                placeholder="Ex.: SN-000000"
+                maxLength={200}
+              />
+              <Field
+                id="operator"
+                label="Operadora"
+                value={form.operator}
+                onChange={(value) => setField('operator', value)}
+                placeholder="Ex.: Vivo"
+                maxLength={200}
+              />
+              <Field
+                id="manufacturer"
+                label="Fabricante"
+                value={form.manufacturer}
+                onChange={(value) => setField('manufacturer', value)}
+                placeholder="Ex.: Aviat"
+                maxLength={200}
+              />
+              <Field
+                id="integrator"
+                label="Integradora"
+                value={form.integrator}
+                onChange={(value) => setField('integrator', value)}
+                placeholder="Ex.: AFL Engenharia"
+                maxLength={200}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Alimentação redundante</h3>
+            <p className="form-section__hint">
+              Reproduz as duas entradas DC-48 do equipamento, com via e disjuntor correspondentes.
+            </p>
+
+            <div className="power-group">
+              <div className="power-group__head">
+                <span className="power-badge">A</span>
+                Alimentação A
+              </div>
+              <div className="form-grid form-grid--3">
+                <Field
+                  id="powerA"
+                  label="Fonte"
+                  value={form.powerA}
+                  onChange={(value) => setField('powerA', value)}
+                  placeholder="DC-48"
+                  maxLength={50}
+                />
+                <Field
+                  id="viaA"
+                  label="Via"
+                  value={form.viaA}
+                  onChange={(value) => setField('viaA', value)}
+                  placeholder="VIA A"
+                  maxLength={50}
+                />
+                <Field
+                  id="breakerA"
+                  label="Disjuntor"
+                  value={form.breakerA}
+                  onChange={(value) => setField('breakerA', value)}
+                  placeholder="DJC 01"
+                  maxLength={50}
+                />
+              </div>
+            </div>
+
+            <div className="power-group">
+              <div className="power-group__head">
+                <span className="power-badge">B</span>
+                Alimentação B
+              </div>
+              <div className="form-grid form-grid--3">
+                <Field
+                  id="powerB"
+                  label="Fonte"
+                  value={form.powerB}
+                  onChange={(value) => setField('powerB', value)}
+                  placeholder="DC-48"
+                  maxLength={50}
+                />
+                <Field
+                  id="viaB"
+                  label="Via"
+                  value={form.viaB}
+                  onChange={(value) => setField('viaB', value)}
+                  placeholder="VIA B"
+                  maxLength={50}
+                />
+                <Field
+                  id="breakerB"
+                  label="Disjuntor"
+                  value={form.breakerB}
+                  onChange={(value) => setField('breakerB', value)}
+                  placeholder="DJC 02"
+                  maxLength={50}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Rede</h3>
+            <div className="form-grid form-grid--3">
+              <Field
+                id="ip"
+                label="IP"
+                mono
+                value={form.ip}
+                onChange={(value) => setField('ip', value)}
+                placeholder="10.179.195.211"
+                error={formErrors.ip}
+                maxLength={15}
+              />
+              <Field
+                id="gateway"
+                label="Gateway"
+                mono
+                value={form.gateway}
+                onChange={(value) => setField('gateway', value)}
+                placeholder="10.179.195.210"
+                error={formErrors.gateway}
+                maxLength={15}
+              />
+              <Field
+                id="netmask"
+                label="Máscara"
+                mono
+                value={form.netmask}
+                onChange={(value) => setField('netmask', value)}
+                placeholder="255.255.255.248"
+                error={formErrors.netmask}
+                maxLength={15}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Observações</h3>
+            <div className="form-grid">
+              <div className="cds--form-item field-full">
+                <div className="cds--text-area__wrapper">
+                  <textarea
+                    id="notes"
+                    className="cds--text-area"
+                    rows="3"
+                    maxLength="2000"
+                    aria-label="Observações"
+                    value={form.notes}
+                    onChange={(event) => setField('notes', event.target.value)}
+                    placeholder="Informações adicionais do link, contato, rack, etc."
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(preview)}
+        title="Pré-visualização do crachá"
+        label={preview ? preview.site : ''}
+        onClose={() => setPreview(null)}
+        className="badge-preview-modal"
+        footer={
+          <React.Fragment>
+            <button type="button" className="cds--btn cds--btn--secondary" onClick={() => setPreview(null)}>
+              Fechar
+            </button>
+            <button
+              type="button"
+              className="cds--btn cds--btn--tertiary"
+              onClick={() => {
+                const badge = preview;
+                setPreview(null);
+                openEdit(badge);
+              }}
+            >
+              Editar
+            </button>
+            <button type="button" className="cds--btn cds--btn--primary" onClick={() => printBadge(preview)}>
+              Imprimir
+            </button>
+          </React.Fragment>
+        }
+      >
+        {preview ? (
+          <React.Fragment>
+            <div className="preview-toolbar">
+              <p className="preview-toolbar__hint">
+                Layout pronto para impressão em A4 paisagem. Confira os dados antes de imprimir.
+              </p>
+            </div>
+            <div className="badge-stage">
+              <BadgePreview badge={preview} id="badge-print" />
+            </div>
+          </React.Fragment>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(deleting)}
+        title="Excluir crachá?"
+        label="Ação irreversível"
+        onClose={() => {
+          if (!deletingBusy) setDeleting(null);
+        }}
+        footer={
+          <React.Fragment>
+            <button
+              type="button"
+              className="cds--btn cds--btn--secondary"
+              onClick={() => setDeleting(null)}
+              disabled={deletingBusy}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="cds--btn cds--btn--danger"
+              onClick={confirmDelete}
+              disabled={deletingBusy}
+            >
+              {deletingBusy ? 'Excluindo…' : 'Excluir crachá'}
+            </button>
+          </React.Fragment>
+        }
+      >
+        <div className="confirm-body">
+          <span className="confirm-body__icon"><Icon name="warning" size={24} /></span>
+          <div>
+            <p>
+              O crachá <strong>{deleting ? deleting.site : ''}</strong> será removido
+              permanentemente da planilha do Google Sheets.
+            </p>
+            <p>Essa ação não poderá ser desfeita.</p>
+          </div>
+        </div>
+      </Modal>
+
+      {toast ? (
+        <div className="toast-stack" role="status" aria-live="polite">
+          <div className={'toast' + (toast.kind === 'error' ? ' toast--error' : '')}>
+            <span className="toast__icon">
+              <Icon name={toast.kind === 'error' ? 'warning' : 'check'} size={20} />
+            </span>
+            <div className="toast__content">
+              <p className="toast__title">{toast.title}</p>
+              {toast.message ? <p className="toast__message">{toast.message}</p> : null}
+            </div>
+            <button type="button" className="toast__close" onClick={() => setToast(null)} aria-label="Fechar aviso">
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
