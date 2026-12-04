@@ -58,6 +58,7 @@ const FIELDS = [
   { key: 'azimuth', label: 'Azimute', width: 110 },
   { key: 'networkGateway', label: 'Gateway', width: 140 },
   { key: 'channels', label: 'Canais (JSON)', width: 300 },
+  { key: 'band', label: 'Banda', width: 120 },
 ];
 
 const REQUIRED_FIELDS = ['site'];
@@ -413,6 +414,7 @@ function normalizeBadge_(input) {
     antennaModel: short(data.antennaModel),
     azimuth: short(data.azimuth),
     networkGateway: short(data.networkGateway),
+    band: short(data.band),
   };
 
   badge.channels = normalizeChannels_(data.channels, badge);
@@ -470,6 +472,7 @@ function seedExample() {
     direction: 'ROPSP',
     modulation: '1024QAM',
     linkDistance: '6.84 Km',
+    band: '15 GHz',
     polarization: 'VERTICAL',
     channelTx: '23065.00',
     channelRx: '21833.00',

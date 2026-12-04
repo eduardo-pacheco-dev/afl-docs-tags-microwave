@@ -25,6 +25,7 @@ const EMPTY_BADGE = {
   direction: '',
   modulation: '',
   linkDistance: '',
+  band: '',
   polarization: '',
   channelTx: '',
   channelRx: '',
@@ -42,7 +43,7 @@ const BADGE_FIELDS = [
   'site', 'equipment', 'manufacturer', 'integrator', 'operator',
   'powerA', 'viaA', 'breakerA', 'powerB', 'viaB', 'breakerB',
   'ip', 'gateway', 'netmask', 'notes',
-  'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance',
+  'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance', 'band',
   'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
   'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
 ];
@@ -214,7 +215,8 @@ async function exportBadgeExcel(badge) {
     ['Equipamento', badge.equipment || '', 'Estação', badge.site || ''],
     ['TRIB', badge.trib || '', 'Painel Ethernet', badge.panelEthernet || ''],
     ['Direção', badge.direction || '', 'Modulação', badge.modulation || ''],
-    ['Distância', badge.linkDistance || '', 'Polarização', badge.polarization || ''],
+    ['Distância', badge.linkDistance || '', 'Banda', badge.band || ''],
+    ['Polarização', badge.polarization || ''],
   ];
   channels.forEach((channel, index) => {
     csvRows.push([
@@ -358,7 +360,7 @@ async function exportBadgeExcel(badge) {
     { value: 'Polariz.', kind: 'label' }, { value: badge.polarization || '', span: 3 },
   ]);
 
-  addRow([{ value: 'CANAIS', span: 6, kind: 'section' }], 20);
+  addRow([{ value: 'CANAIS' + (badge.band ? ' · BANDA ' + badge.band : ''), span: 6, kind: 'section' }], 20);
   channels.forEach((channel, index) => {
     const polarization = polarizationShort(channel.polarization || badge.polarization);
     addRow([
@@ -674,7 +676,9 @@ function BadgePreview({ badge, id }) {
             <td colSpan={3}>{value('polarization')}</td>
           </tr>
           <tr>
-            <th colSpan={6} className="tech-section">CANAIS</th>
+            <th colSpan={6} className="tech-section">
+              {'CANAIS' + (badge.band ? ' · BANDA ' + badge.band : '')}
+            </th>
           </tr>
           {channels.map((channel, index) => {
             const channelPolarization = polarizationShort(channel.polarization || badge.polarization);
@@ -862,7 +866,7 @@ function App() {
         badge.site, badge.equipment, badge.ip, badge.gateway,
         badge.breakerA, badge.breakerB, badge.operator, badge.notes,
         badge.trib, badge.panelEthernet, badge.direction, badge.modulation,
-        badge.linkDistance, badge.polarization, badge.channelTx, badge.channelRx,
+        badge.linkDistance, badge.band, badge.polarization, badge.channelTx, badge.channelRx,
         badge.antennaHeight, badge.txPower, badge.cableLength, badge.rxPower,
         badge.antennaModel, badge.azimuth, badge.networkGateway,
       ].some((value) => String(value || '').toLowerCase().includes(term))
@@ -1442,6 +1446,14 @@ function App() {
                 value={form.linkDistance}
                 onChange={(value) => setField('linkDistance', value)}
                 placeholder="Ex.: 6.84 Km"
+                maxLength={50}
+              />
+              <Field
+                id="band"
+                label="Banda utilizada"
+                value={form.band}
+                onChange={(value) => setField('band', value)}
+                placeholder="Ex.: 15 GHz"
                 maxLength={50}
               />
               <Field

@@ -28,7 +28,7 @@ Os campos foram modelados a partir da imagem de referência:
 | Grupo | Campos |
 | --- | --- |
 | Identificação | Site/Estação, Equipamento, Fabricante, Integradora, Operadora |
-| Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Polarização |
+| Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Banda, Polarização |
 | Canais | Múltiplos canais, cada um com TX (MHz), RX (MHz) e polarização própria |
 | Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
 | Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
@@ -44,7 +44,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 15 |
+| Versão | 16 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
