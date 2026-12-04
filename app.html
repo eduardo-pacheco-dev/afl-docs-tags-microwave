@@ -422,6 +422,24 @@ async function exportBadgeExcel(badge) {
     { value: 'AVIAT', span: 3, kind: 'footer' },
   ]);
 
+  // Contorno externo contínuo (linha de corte do crachá).
+  const lastRow = currentRow - 1;
+  const cutBorder = { style: 'medium', color: { argb: 'FF000000' } };
+  for (let row = 1; row <= lastRow; row += 1) {
+    const leftCell = worksheet.getCell(row, 1);
+    const rightCell = worksheet.getCell(row, 6);
+    leftCell.border = { ...leftCell.border, left: cutBorder };
+    rightCell.border = { ...rightCell.border, right: cutBorder };
+  }
+  for (let col = 1; col <= 6; col += 1) {
+    const topCell = worksheet.getCell(1, col);
+    const bottomCell = worksheet.getCell(lastRow, col);
+    topCell.border = { ...topCell.border, top: cutBorder };
+    bottomCell.border = { ...bottomCell.border, bottom: cutBorder };
+  }
+
+  worksheet.pageSetup.printArea = 'A1:F' + lastRow;
+
   const buffer = await workbook.xlsx.writeBuffer();
   downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
   return 'xlsx';
