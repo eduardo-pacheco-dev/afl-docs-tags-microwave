@@ -59,6 +59,8 @@ const FIELDS = [
   { key: 'networkGateway', label: 'Gateway', width: 140 },
   { key: 'channels', label: 'Canais (JSON)', width: 300 },
   { key: 'band', label: 'Banda', width: 120 },
+  { key: 'oc', label: 'OC', width: 140 },
+  { key: 'chave', label: 'CHAVE', width: 140 },
 ];
 
 const REQUIRED_FIELDS = ['site'];
@@ -415,6 +417,8 @@ function normalizeBadge_(input) {
     azimuth: short(data.azimuth),
     networkGateway: short(data.networkGateway),
     band: short(data.band),
+    oc: short(data.oc),
+    chave: short(data.chave),
   };
 
   badge.channels = normalizeChannels_(data.channels, badge);

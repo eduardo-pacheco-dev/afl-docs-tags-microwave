@@ -36,6 +36,8 @@ const EMPTY_BADGE = {
   antennaModel: '',
   azimuth: '',
   networkGateway: '',
+  oc: '',
+  chave: '',
   channels: [{ tx: '', rx: '', polarization: '' }],
 };
 
@@ -46,6 +48,7 @@ const BADGE_FIELDS = [
   'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance', 'band',
   'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
   'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
+  'oc', 'chave',
 ];
 
 const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -887,7 +890,7 @@ function App() {
         badge.trib, badge.panelEthernet, badge.direction, badge.modulation,
         badge.linkDistance, badge.band, badge.polarization, badge.channelTx, badge.channelRx,
         badge.antennaHeight, badge.txPower, badge.cableLength, badge.rxPower,
-        badge.antennaModel, badge.azimuth, badge.networkGateway,
+        badge.antennaModel, badge.azimuth, badge.networkGateway, badge.oc, badge.chave,
       ].some((value) => String(value || '').toLowerCase().includes(term))
     );
   }, [badges, query]);
@@ -1114,7 +1117,7 @@ function App() {
                 <input
                   type="search"
                   className="cds--search-input"
-                  placeholder="Buscar por site, IP, operadora ou disjuntor"
+                  placeholder="Buscar por site, OC, chave, IP ou operadora"
                   aria-label="Buscar crachás"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -1171,6 +1174,13 @@ function App() {
                         <span className="cell-muted">
                           {badge.equipment || 'Microwave'}{badge.operator ? ' · ' + badge.operator : ''}
                         </span>
+                        {badge.oc || badge.chave ? (
+                          <span className="cell-muted mono">
+                            {badge.oc ? 'OC: ' + badge.oc : ''}
+                            {badge.oc && badge.chave ? ' · ' : ''}
+                            {badge.chave ? 'CHAVE: ' + badge.chave : ''}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td>
@@ -1258,7 +1268,7 @@ function App() {
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="search" size={48} /></div>
               <h3>Nenhum resultado para “{query}”</h3>
-              <p>Tente buscar por site, IP, operadora ou disjuntor.</p>
+              <p>Tente buscar por site, OC, chave, IP ou operadora.</p>
               <AppButton kind="tertiary" onClick={() => setQuery('')}>Limpar busca</AppButton>
             </div>
           ) : null}
@@ -1344,6 +1354,33 @@ function App() {
                 onChange={(value) => setField('integrator', value)}
                 placeholder="Ex.: AFL Engenharia"
                 maxLength={200}
+              />
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Controle interno</h3>
+            <p className="form-section__hint">
+              Identificações administrativas. Estes campos não aparecem no crachá.
+            </p>
+            <div className="form-grid">
+              <Field
+                id="oc"
+                label="OC"
+                mono
+                value={form.oc}
+                onChange={(value) => setField('oc', value)}
+                placeholder="Ex.: OC-12345"
+                maxLength={100}
+              />
+              <Field
+                id="chave"
+                label="CHAVE"
+                mono
+                value={form.chave}
+                onChange={(value) => setField('chave', value)}
+                placeholder="Ex.: CHV-001"
+                maxLength={100}
               />
             </div>
           </section>
