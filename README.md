@@ -28,7 +28,8 @@ Os campos foram modelados a partir da imagem de referência:
 | Grupo | Campos |
 | --- | --- |
 | Identificação | Site/Estação, Equipamento, Serial Number, Fabricante, Integradora, Operadora |
-| Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Polarização, Canal 1 TX/RX |
+| Enlace | TRIB, Painel Ethernet, Direção, Modulação, Distância, Polarização |
+| Canais | Múltiplos canais, cada um com TX (MHz), RX (MHz) e polarização própria |
 | Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
 | Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
 | Rede | IP Local (`10.179.195.211`), IP Remoto (`10.179.195.210`), Máscara (`255.255.255.248`), Gateway (`10.179.195.209`) |
@@ -43,7 +44,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 11 |
+| Versão | 12 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -112,7 +113,7 @@ estiver vazia.
 
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
   em formato técnico, com bordas, células mescladas, logos, alimentação
-  redundante e dados de enlace/antena/rede.
+  redundante, todos os canais e dados de enlace/antena/rede.
 - **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
   individual.
 - A geração usa a biblioteca **ExcelJS** no navegador, que grava estilos reais
@@ -133,6 +134,8 @@ estiver vazia.
 
 - Listagem com busca por site, equipamento, serial, IP, operadora, disjuntor,
   TRIB, direção, modulação, antena e demais dados técnicos.
+- Suporte a múltiplos canais, com inclusão e remoção de linhas no formulário;
+  cada canal é refletido automaticamente no crachá, na prévia e no Excel.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).

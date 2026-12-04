@@ -36,6 +36,7 @@ const EMPTY_BADGE = {
   antennaModel: '',
   azimuth: '',
   networkGateway: '',
+  channels: [{ tx: '', rx: '', polarization: '' }],
 };
 
 const BADGE_FIELDS = [
@@ -88,11 +89,35 @@ function polarizationShort(value) {
   return text.charAt(0);
 }
 
+function formChannelsFromBadge(badge) {
+  const source = badge && Array.isArray(badge.channels) ? badge.channels : [];
+  const channels = source
+    .map((channel) => ({
+      tx: channel && channel.tx ? String(channel.tx) : '',
+      rx: channel && channel.rx ? String(channel.rx) : '',
+      polarization: channel && channel.polarization ? String(channel.polarization) : '',
+    }))
+    .filter((channel) => channel.tx || channel.rx || channel.polarization);
+
+  if (channels.length) return channels;
+
+  if (badge && (badge.channelTx || badge.channelRx)) {
+    return [{
+      tx: badge.channelTx || '',
+      rx: badge.channelRx || '',
+      polarization: badge.polarization || '',
+    }];
+  }
+
+  return [{ tx: '', rx: '', polarization: badge && badge.polarization ? badge.polarization : '' }];
+}
+
 function toFormValues(badge) {
   const values = { ...EMPTY_BADGE };
   BADGE_FIELDS.forEach((key) => {
     values[key] = badge && badge[key] ? String(badge[key]) : '';
   });
+  values.channels = formChannelsFromBadge(badge);
   return values;
 }
 
@@ -175,6 +200,10 @@ function excelValueStyle(cell) {
 }
 
 async function exportBadgeExcel(badge) {
+  const channels = Array.isArray(badge.channels) && badge.channels.length
+    ? badge.channels
+    : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
+
   const filenameBase = ['cracha', fileSlug(badge.site), fileSlug(badge.serial)]
     .filter(Boolean)
     .join('-') || 'cracha-microwave';
@@ -182,32 +211,30 @@ async function exportBadgeExcel(badge) {
 
   const csvRows = [
     ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO'],
-    [],
-    ['Equipamento', badge.equipment || ''],
-    ['Estação', badge.site || ''],
-    ['Serial Number', badge.serial || ''],
-    ['TRIB', badge.trib || ''],
-    ['Painel Ethernet', badge.panelEthernet || ''],
-    ['Direção', badge.direction || ''],
-    ['Modulação', badge.modulation || ''],
-    ['Distância do Enlace', badge.linkDistance || ''],
-    ['Polarização', badge.polarization || ''],
-    ['Canal 1 TX (MHz)', badge.channelTx || ''],
-    ['Canal 1 RX (MHz)', badge.channelRx || ''],
-    ['Altura da Antena', badge.antennaHeight || ''],
-    ['Potência TX (dBm)', badge.txPower || ''],
-    ['Comprimento do Cabo', badge.cableLength || ''],
-    ['Potência RX (dBm)', badge.rxPower || ''],
-    ['Modelo da Antena', badge.antennaModel || ''],
-    ['Azimute', badge.azimuth || ''],
-    ['IP Local', badge.ip || ''],
-    ['IP Remoto', badge.gateway || ''],
-    ['Máscara', badge.netmask || ''],
-    ['Gateway', badge.networkGateway || ''],
+    ['Fabricante', badge.manufacturer || '', 'Integradora', badge.integrator || '', 'Operadora', badge.operator || ''],
+    ['Equipamento', badge.equipment || '', 'Estação', badge.site || ''],
+    ['TRIB', badge.trib || '', 'Painel Ethernet', badge.panelEthernet || ''],
+    ['Direção', badge.direction || '', 'Modulação', badge.modulation || ''],
+    ['Distância', badge.linkDistance || '', 'Polarização', badge.polarization || ''],
+  ];
+  channels.forEach((channel, index) => {
+    csvRows.push([
+      'Canal ' + (index + 1) + ' TX', channel.tx || '',
+      'Canal ' + (index + 1) + ' RX', channel.rx || '',
+      'Polarização', channel.polarization || '',
+    ]);
+  });
+  csvRows.push(
     ['Alimentação A', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
     ['Alimentação B', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
+    ['Altura da Antena', badge.antennaHeight || '', 'Potência TX', badge.txPower || ''],
+    ['Comprimento do Cabo', badge.cableLength || '', 'Potência RX', badge.rxPower || ''],
+    ['IP Local', badge.ip || '', 'Antena', badge.antennaModel || ''],
+    ['IP Remoto', badge.gateway || '', 'Azimute', badge.azimuth || ''],
+    ['Máscara', badge.netmask || '', 'Gateway', badge.networkGateway || ''],
     ['Observações', badge.notes || ''],
-  ];
+    ['S/N', badge.serial || '']
+  );
 
   if (typeof ExcelJS === 'undefined') {
     downloadCsv(csvRows, filename);
@@ -235,7 +262,7 @@ async function exportBadgeExcel(badge) {
     { width: 24 }, { width: 22 }, { width: 16 }, { width: 20 }, { width: 16 }, { width: 19 },
   ];
 
-  // Cabeçalho com os logos (wordmarks estilizados).
+  // Linha de logos.
   worksheet.getCell('A1').value = 'Aviat';
   worksheet.getCell('C1').value = 'AFL ENGENHARIA';
   worksheet.getCell('E1').value = 'vivo';
@@ -250,52 +277,15 @@ async function exportBadgeExcel(badge) {
     worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
   });
 
-  const values = {
-    A2: 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—'),
-    D2: 'Operadora: ' + (badge.operator || '—') + '   ·   S/N: ' + (badge.serial || '—'),
-    A3: 'EQUIP:', B3: badge.equipment || '', D3: 'TRIB:', E3: badge.trib || '',
-    A4: 'ESTAÇÃO:', B4: badge.site || '', D4: 'Painel Ethernet', E4: badge.panelEthernet || '',
-    A5: 'DIREÇÃO:', B5: badge.direction || '', D5: 'MODULAÇÃO:', E5: badge.modulation || '',
-    A6: 'DISTÂNCIA ENLACE:', B6: badge.linkDistance || '', C6: 'Polariz.', D6: badge.polarization || '',
-    A7: 'CANAL 1 TX (MHz):', B7: badge.channelTx || '', C7: polarizationShort(badge.polarization), D7: 'ALIMENTAÇÃO REDUNDANTE',
-    A8: 'CANAL 1 RX (MHz):', B8: badge.channelRx || '', C8: polarizationShort(badge.polarization),
-    D8: badge.powerA || '', E8: badge.viaA || '', F8: badge.breakerA || '',
-    A9: 'ALTURA DA ANTENA:', B9: badge.antennaHeight || '',
-    D9: badge.powerB || '', E9: badge.viaB || '', F9: badge.breakerB || '',
-    A10: 'COMP. DO CABO:', B10: badge.cableLength || '',
-    D10: 'POTÊNCIA TX (dBm):', E10: badge.txPower || '',
-    A11: 'IP LOCAL:', B11: badge.ip || '', D11: 'ANTENA:', E11: badge.antennaModel || '',
-    A12: 'IP REMOTO:', B12: badge.gateway || '', D12: 'AZIMUTE:', E12: badge.azimuth || '',
-    A13: 'MASK:', B13: badge.netmask || '', D13: 'Gateway:', E13: badge.networkGateway || '',
-    A14: 'OBSERVAÇÕES',
-    A15: badge.notes || '',
-    A17: 'AFL ENGENHARIA',
-    C17: 'S/N: ' + (badge.serial || ''),
-    E17: 'AVIAT',
-  };
-  Object.keys(values).forEach((address) => {
-    worksheet.getCell(address).value = values[address];
-  });
+  // Linha de empresas.
+  worksheet.getCell('A2').value = 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—');
+  worksheet.getCell('D2').value = 'Operadora: ' + (badge.operator || '—') + '   ·   S/N: ' + (badge.serial || '—');
+  worksheet.mergeCells('A2:C2');
+  worksheet.mergeCells('D2:F2');
 
-  const merges = [
-    'A2:C2', 'D2:F2',
-    'B3:C3', 'E3:F3', 'B4:C4', 'E4:F4', 'B5:C5', 'E5:F5',
-    'D6:F6', 'D7:F7', 'E10:F10',
-    'B11:C11', 'E11:F11', 'B12:C12', 'E12:F12', 'B13:C13', 'E13:F13',
-    'A14:F14', 'A15:F15', 'A17:B17', 'C17:D17', 'E17:F17',
-  ];
-  merges.forEach((range) => worksheet.mergeCells(range));
-
-  // Grade e bordas.
-  for (let row = 3; row <= 15; row += 1) {
-    for (let column = 1; column <= 6; column += 1) {
-      worksheet.getCell(row, column).border = excelBorder();
-    }
-  }
   for (let column = 1; column <= 6; column += 1) {
     worksheet.getCell(1, column).border = excelBorder();
     worksheet.getCell(2, column).border = excelBorder();
-    worksheet.getCell(17, column).border = excelBorder();
   }
 
   ['A2', 'B2', 'C2', 'D2', 'E2', 'F2'].forEach((address) => {
@@ -305,41 +295,132 @@ async function exportBadgeExcel(badge) {
     cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   });
 
-  // Rótulos e valores.
-  ['A3', 'D3', 'A4', 'D4', 'A5', 'D5', 'A6', 'C6', 'A7', 'A8', 'A9', 'A10', 'D10', 'A11', 'D11', 'A12', 'D12', 'A13', 'D13', 'A14'].forEach((address) => {
-    excelLabelStyle(worksheet.getCell(address));
-  });
-  ['B3', 'E3', 'B4', 'E4', 'B5', 'E5', 'B6', 'D6', 'B7', 'B8', 'B9', 'B10', 'E10', 'B11', 'E11', 'B12', 'E12', 'B13', 'E13'].forEach((address) => {
-    excelValueStyle(worksheet.getCell(address));
-  });
-  ['C7', 'C8'].forEach((address) => {
-    worksheet.getCell(address).font = { name: 'Arial', size: 10, bold: true };
-    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
-  });
-  ['D8', 'E8', 'F8', 'D9', 'E9', 'F9'].forEach((address) => {
-    worksheet.getCell(address).font = { name: 'Arial', size: 10, bold: true };
-    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
-  });
-  worksheet.getCell('D7').font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF333333' } };
-  worksheet.getCell('D7').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCDCDC' } };
-  worksheet.getCell('D7').alignment = { vertical: 'middle', horizontal: 'center' };
-  worksheet.getCell('A14').font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF333333' } };
-  worksheet.getCell('A14').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCDCDC' } };
-  worksheet.getCell('A14').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-  worksheet.getCell('A15').font = { name: 'Arial', size: 9, color: { argb: 'FF333333' } };
-  worksheet.getCell('A15').alignment = { vertical: 'top', horizontal: 'left', wrapText: true, indent: 1 };
-  ['A17', 'C17', 'E17'].forEach((address) => {
-    worksheet.getCell(address).font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF555555' } };
-    worksheet.getCell(address).alignment = { vertical: 'middle', horizontal: 'center' };
-  });
-
   worksheet.getRow(1).height = 42;
   worksheet.getRow(2).height = 22;
-  for (let row = 3; row <= 13; row += 1) worksheet.getRow(row).height = 23;
-  worksheet.getRow(14).height = 20;
-  worksheet.getRow(15).height = 48;
-  worksheet.getRow(16).height = 7;
-  worksheet.getRow(17).height = 22;
+
+  let currentRow = 3;
+
+  const addRow = (cells, height) => {
+    const rowNumber = currentRow;
+    currentRow += 1;
+    let column = 1;
+
+    cells.forEach((item) => {
+      const span = item.span || 1;
+      const cell = worksheet.getCell(rowNumber, column);
+      const kind = item.kind || 'value';
+      cell.value = item.value === undefined || item.value === null ? '' : item.value;
+
+      if (kind === 'label') {
+        excelLabelStyle(cell);
+      } else if (kind === 'value') {
+        excelValueStyle(cell);
+      } else if (kind === 'mono') {
+        cell.font = { name: 'Consolas', size: 9, color: { argb: 'FF161616' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+      } else if (kind === 'unit') {
+        cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF161616' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      } else if (kind === 'section') {
+        cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF333333' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCDCDC' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      } else if (kind === 'footer') {
+        cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF555555' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      }
+
+      if (span > 1) {
+        worksheet.mergeCells(rowNumber, column, rowNumber, column + span - 1);
+      }
+      for (let col = column; col < column + span; col += 1) {
+        worksheet.getCell(rowNumber, col).border = excelBorder();
+      }
+      column += span;
+    });
+
+    worksheet.getRow(rowNumber).height = height || 22;
+    return rowNumber;
+  };
+
+  addRow([
+    { value: 'EQUIP:', kind: 'label' }, { value: badge.equipment || '', span: 2 },
+    { value: 'TRIB:', kind: 'label' }, { value: badge.trib || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'ESTAÇÃO:', kind: 'label' }, { value: badge.site || '', span: 2 },
+    { value: 'Painel Ethernet', kind: 'label' }, { value: badge.panelEthernet || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'DIREÇÃO:', kind: 'label' }, { value: badge.direction || '', span: 2 },
+    { value: 'MODULAÇÃO:', kind: 'label' }, { value: badge.modulation || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'DISTÂNCIA ENLACE:', kind: 'label' }, { value: badge.linkDistance || '' },
+    { value: 'Polariz.', kind: 'label' }, { value: badge.polarization || '', span: 3 },
+  ]);
+
+  addRow([{ value: 'CANAIS', span: 6, kind: 'section' }], 20);
+  channels.forEach((channel, index) => {
+    const polarization = polarizationShort(channel.polarization || badge.polarization);
+    addRow([
+      { value: 'CANAL ' + (index + 1) + ' TX (MHz):', kind: 'label' },
+      { value: channel.tx || '', kind: 'mono' },
+      { value: polarization, kind: 'unit' },
+      { value: 'CANAL ' + (index + 1) + ' RX (MHz):', kind: 'label' },
+      { value: channel.rx || '', kind: 'mono' },
+      { value: polarization, kind: 'unit' },
+    ]);
+  });
+
+  addRow([{ value: 'ALIMENTAÇÃO REDUNDANTE', span: 6, kind: 'section' }], 20);
+  addRow([
+    { value: 'ALIMENTAÇÃO A:', kind: 'label' }, { value: badge.powerA || '' },
+    { value: badge.viaA || '', kind: 'unit' }, { value: 'DISJUNTOR A:', kind: 'label' },
+    { value: badge.breakerA || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'ALIMENTAÇÃO B:', kind: 'label' }, { value: badge.powerB || '' },
+    { value: badge.viaB || '', kind: 'unit' }, { value: 'DISJUNTOR B:', kind: 'label' },
+    { value: badge.breakerB || '', span: 2 },
+  ]);
+
+  addRow([
+    { value: 'ALTURA DA ANTENA:', kind: 'label' }, { value: badge.antennaHeight || '' }, { value: '' },
+    { value: 'POTÊNCIA TX (dBm):', kind: 'label' }, { value: badge.txPower || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'COMP. DO CABO:', kind: 'label' }, { value: badge.cableLength || '' }, { value: '' },
+    { value: 'POTÊNCIA RX (dBm):', kind: 'label' }, { value: badge.rxPower || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'IP LOCAL:', kind: 'label' }, { value: badge.ip || '', span: 2, kind: 'mono' },
+    { value: 'ANTENA:', kind: 'label' }, { value: badge.antennaModel || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'IP REMOTO:', kind: 'label' }, { value: badge.gateway || '', span: 2, kind: 'mono' },
+    { value: 'AZIMUTE:', kind: 'label' }, { value: badge.azimuth || '', span: 2 },
+  ]);
+  addRow([
+    { value: 'MASK:', kind: 'label' }, { value: badge.netmask || '', span: 2, kind: 'mono' },
+    { value: 'Gateway:', kind: 'label' }, { value: badge.networkGateway || '', span: 2, kind: 'mono' },
+  ]);
+
+  addRow([{ value: 'OBSERVAÇÕES', span: 6, kind: 'section' }], 20);
+  const notesRow = addRow([{ value: badge.notes || '', span: 6 }], 48);
+  worksheet.getCell(notesRow, 1).alignment = {
+    vertical: 'top', horizontal: 'left', wrapText: true, indent: 1,
+  };
+
+  const spacerRow = currentRow;
+  currentRow += 1;
+  worksheet.getRow(spacerRow).height = 8;
+
+  addRow([
+    { value: 'AFL ENGENHARIA', span: 3, kind: 'footer' },
+    { value: 'S/N: ' + (badge.serial || ''), span: 2, kind: 'footer' },
+    { value: 'AVIAT', kind: 'footer' },
+  ]);
 
   const buffer = await workbook.xlsx.writeBuffer();
   downloadBlob(new Blob([buffer], { type: EXCEL_MIME }), filename);
@@ -538,7 +619,9 @@ function BrandLogos() {
 
 function BadgePreview({ badge, id }) {
   const value = (key) => badge[key] || '';
-  const polarization = polarizationShort(badge.polarization);
+  const channels = Array.isArray(badge.channels) && badge.channels.length
+    ? badge.channels
+    : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
 
   return (
     <div className="badge-canvas badge-canvas--technical" id={id || 'badge-print'}>
@@ -594,33 +677,51 @@ function BadgePreview({ badge, id }) {
             <td colSpan={3}>{value('polarization')}</td>
           </tr>
           <tr>
-            <th>CANAL 1 TX (MHz):</th>
-            <td>{value('channelTx')}</td>
-            <td className="tech-unit">{polarization}</td>
-            <th colSpan={3} className="tech-section">ALIMENTAÇÃO REDUNDANTE</th>
+            <th colSpan={6} className="tech-section">CANAIS</th>
+          </tr>
+          {channels.map((channel, index) => {
+            const channelPolarization = polarizationShort(channel.polarization || badge.polarization);
+            return (
+              <tr key={'channel-' + index}>
+                <th>{'CANAL ' + (index + 1) + ' TX (MHz):'}</th>
+                <td className="tech-mono">{channel.tx || ''}</td>
+                <td className="tech-unit">{channelPolarization}</td>
+                <th>{'CANAL ' + (index + 1) + ' RX (MHz):'}</th>
+                <td className="tech-mono">{channel.rx || ''}</td>
+                <td className="tech-unit">{channelPolarization}</td>
+              </tr>
+            );
+          })}
+          <tr>
+            <th colSpan={6} className="tech-section">ALIMENTAÇÃO REDUNDANTE</th>
           </tr>
           <tr>
-            <th>CANAL 1 RX (MHz):</th>
-            <td>{value('channelRx')}</td>
-            <td className="tech-unit">{polarization}</td>
-            <td className="tech-unit">{value('powerA')}</td>
+            <th>ALIMENTAÇÃO A:</th>
+            <td className="tech-mono">{value('powerA')}</td>
             <td className="tech-unit">{value('viaA')}</td>
-            <td className="tech-unit">{value('breakerA')}</td>
+            <th>DISJUNTOR A:</th>
+            <td colSpan={2}>{value('breakerA')}</td>
+          </tr>
+          <tr>
+            <th>ALIMENTAÇÃO B:</th>
+            <td className="tech-mono">{value('powerB')}</td>
+            <td className="tech-unit">{value('viaB')}</td>
+            <th>DISJUNTOR B:</th>
+            <td colSpan={2}>{value('breakerB')}</td>
           </tr>
           <tr>
             <th>ALTURA DA ANTENA:</th>
             <td>{value('antennaHeight')}</td>
             <td />
-            <td className="tech-unit">{value('powerB')}</td>
-            <td className="tech-unit">{value('viaB')}</td>
-            <td className="tech-unit">{value('breakerB')}</td>
+            <th>POTÊNCIA TX (dBm):</th>
+            <td colSpan={2}>{value('txPower')}</td>
           </tr>
           <tr>
             <th>COMP. DO CABO:</th>
             <td>{value('cableLength')}</td>
             <td />
-            <th>POTÊNCIA TX (dBm):</th>
-            <td colSpan={2}>{value('txPower')}</td>
+            <th>POTÊNCIA RX (dBm):</th>
+            <td colSpan={2}>{value('rxPower')}</td>
           </tr>
           <tr>
             <th>IP LOCAL:</th>
@@ -718,7 +819,10 @@ function App() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ ...EMPTY_BADGE });
+  const [form, setForm] = useState(() => ({
+    ...EMPTY_BADGE,
+    channels: [{ tx: '', rx: '', polarization: '' }],
+  }));
   const [formErrors, setFormErrors] = useState({});
   const [formAlert, setFormAlert] = useState('');
   const [saving, setSaving] = useState(false);
@@ -778,7 +882,10 @@ function App() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ ...EMPTY_BADGE });
+    setForm({
+      ...EMPTY_BADGE,
+      channels: [{ tx: '', rx: '', polarization: '' }],
+    });
     setFormErrors({});
     setFormAlert('');
     setFormOpen(true);
@@ -805,6 +912,36 @@ function App() {
       const next = { ...current };
       delete next[key];
       return next;
+    });
+  }
+
+  function setChannelField(index, key, value) {
+    setForm((current) => ({
+      ...current,
+      channels: current.channels.map((channel, channelIndex) => (
+        channelIndex === index ? { ...channel, [key]: value } : channel
+      )),
+    }));
+  }
+
+  function addChannel() {
+    setForm((current) => ({
+      ...current,
+      channels: current.channels.concat({
+        tx: '',
+        rx: '',
+        polarization: current.polarization || '',
+      }),
+    }));
+  }
+
+  function removeChannel(index) {
+    setForm((current) => {
+      if (current.channels.length <= 1) return current;
+      return {
+        ...current,
+        channels: current.channels.filter((_, channelIndex) => channelIndex !== index),
+      };
     });
   }
 
@@ -1281,7 +1418,7 @@ function App() {
           <section className="form-section">
             <h3 className="form-section__title">Enlace</h3>
             <p className="form-section__hint">
-              Dados técnicos do radioenlace. Todos os campos são opcionais e aparecem no Excel.
+              Dados técnicos do radioenlace. Todos os campos são opcionais e aparecem no crachá e no Excel.
             </p>
             <div className="form-grid">
               <Field
@@ -1332,24 +1469,59 @@ function App() {
                 placeholder="Ex.: VERTICAL"
                 maxLength={50}
               />
-              <Field
-                id="channelTx"
-                label="Canal 1 TX (MHz)"
-                mono
-                value={form.channelTx}
-                onChange={(value) => setField('channelTx', value)}
-                placeholder="Ex.: 23065.00"
-                maxLength={30}
-              />
-              <Field
-                id="channelRx"
-                label="Canal 1 RX (MHz)"
-                mono
-                value={form.channelRx}
-                onChange={(value) => setField('channelRx', value)}
-                placeholder="Ex.: 21833.00"
-                maxLength={30}
-              />
+            </div>
+          </section>
+
+          <section className="form-section">
+            <h3 className="form-section__title">Canais</h3>
+            <p className="form-section__hint">
+              Adicione um ou mais canais. Cada canal tem TX, RX e polarização próprios.
+            </p>
+            <div className="channel-list">
+              {form.channels.map((channel, index) => (
+                <div className="channel-row" key={index}>
+                  <span className="channel-row__name">Canal {index + 1}</span>
+                  <Field
+                    id={'channel-tx-' + index}
+                    label="TX (MHz)"
+                    mono
+                    value={channel.tx}
+                    onChange={(value) => setChannelField(index, 'tx', value)}
+                    placeholder="Ex.: 23065.00"
+                    maxLength={30}
+                  />
+                  <Field
+                    id={'channel-rx-' + index}
+                    label="RX (MHz)"
+                    mono
+                    value={channel.rx}
+                    onChange={(value) => setChannelField(index, 'rx', value)}
+                    placeholder="Ex.: 21833.00"
+                    maxLength={30}
+                  />
+                  <Field
+                    id={'channel-pol-' + index}
+                    label="Polarização"
+                    value={channel.polarization}
+                    onChange={(value) => setChannelField(index, 'polarization', value)}
+                    placeholder="V ou H"
+                    maxLength={20}
+                  />
+                  <button
+                    type="button"
+                    className="cds--btn cds--btn--ghost channel-row__remove"
+                    title={'Remover canal ' + (index + 1)}
+                    aria-label={'Remover canal ' + (index + 1)}
+                    onClick={() => removeChannel(index)}
+                    disabled={form.channels.length <= 1}
+                  >
+                    <Icon name="trash" size={18} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="channel-actions">
+              <AppButton kind="ghost" icon="add" onClick={addChannel}>Adicionar canal</AppButton>
             </div>
           </section>
 

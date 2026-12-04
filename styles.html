@@ -659,6 +659,47 @@ body {
   font-size: 0.75rem;
 }
 
+.channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.channel-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+  padding: 0.75rem;
+  border: 1px solid var(--app-border);
+  background: #f8f8f8;
+}
+
+.channel-row .cds--form-item {
+  margin-bottom: 0;
+}
+
+.channel-row__name {
+  padding-bottom: 0.7rem;
+  color: var(--app-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.channel-row__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.1rem;
+  padding: 0;
+}
+
+.channel-actions {
+  margin-top: 0.75rem;
+}
+
 .power-group {
   border: 1px solid var(--app-border);
   background: #f8f8f8;
@@ -1240,7 +1281,26 @@ body {
   }
 }
 
+@media (max-width: 900px) {
+  .channel-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .channel-row__name {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .channel-row__remove {
+    justify-self: end;
+  }
+}
+
 @media (max-width: 560px) {
+  .channel-row {
+    grid-template-columns: 1fr;
+  }
+
   .app-header__prefix,
   .app-header__link span {
     display: none;

@@ -58,6 +58,7 @@ const FIELDS = [
   { key: 'antennaModel', label: 'Modelo da Antena', width: 210 },
   { key: 'azimuth', label: 'Azimute', width: 110 },
   { key: 'networkGateway', label: 'Gateway', width: 140 },
+  { key: 'channels', label: 'Canais (JSON)', width: 300 },
 ];
 
 const REQUIRED_FIELDS = ['site'];
@@ -291,17 +292,67 @@ function rowToBadge_(row) {
   const badge = {};
   FIELDS.forEach((field, index) => {
     const value = row[index];
+    if (field.key === 'channels') {
+      let parsed = [];
+      try {
+        const decoded = JSON.parse(String(value || '[]'));
+        if (Array.isArray(decoded)) parsed = decoded;
+      } catch (err) {
+        parsed = [];
+      }
+      badge.channels = parsed;
+      return;
+    }
     badge[field.key] = value === null || value === undefined
       ? ''
       : value instanceof Date
         ? value.toISOString()
         : String(value);
   });
+
+  if (!Array.isArray(badge.channels) || !badge.channels.length) {
+    badge.channels = [{
+      tx: badge.channelTx || '',
+      rx: badge.channelRx || '',
+      polarization: badge.polarization || '',
+    }];
+  }
+
   return badge;
 }
 
 function badgeToRow_(badge) {
-  return FIELDS.map((field) => badge[field.key] || '');
+  return FIELDS.map((field) => {
+    if (field.key === 'channels') {
+      return JSON.stringify(Array.isArray(badge.channels) ? badge.channels : []);
+    }
+    return badge[field.key] || '';
+  });
+}
+
+function normalizeChannels_(input, legacy) {
+  const source = Array.isArray(input) ? input : [];
+  const channels = source
+    .map((channel) => ({
+      tx: String(channel && channel.tx !== undefined ? channel.tx : '').trim().slice(0, 30),
+      rx: String(channel && channel.rx !== undefined ? channel.rx : '').trim().slice(0, 30),
+      polarization: String(channel && channel.polarization !== undefined ? channel.polarization : '').trim().slice(0, 20),
+    }))
+    .filter((channel) => channel.tx || channel.rx || channel.polarization);
+
+  if (!channels.length && (legacy.channelTx || legacy.channelRx || legacy.polarization)) {
+    channels.push({
+      tx: legacy.channelTx || '',
+      rx: legacy.channelRx || '',
+      polarization: legacy.polarization || '',
+    });
+  }
+
+  if (!channels.length) {
+    channels.push({ tx: '', rx: '', polarization: legacy.polarization || '' });
+  }
+
+  return channels;
 }
 
 function normalizeBadge_(input) {
@@ -346,6 +397,10 @@ function normalizeBadge_(input) {
     azimuth: short(data.azimuth),
     networkGateway: short(data.networkGateway),
   };
+
+  badge.channels = normalizeChannels_(data.channels, badge);
+  badge.channelTx = badge.channels[0].tx;
+  badge.channelRx = badge.channels[0].rx;
 
   REQUIRED_FIELDS.forEach((key) => {
     if (!badge[key]) {
@@ -402,6 +457,9 @@ function seedExample() {
     polarization: 'VERTICAL',
     channelTx: '23065.00',
     channelRx: '21833.00',
+    channels: [
+      { tx: '23065.00', rx: '21833.00', polarization: 'VERTICAL' },
+    ],
     antennaHeight: '12,50m',
     txPower: '19.00',
     cableLength: '70m',
