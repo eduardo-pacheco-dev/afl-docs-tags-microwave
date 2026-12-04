@@ -43,7 +43,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 9 |
+| Versão | 10 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
