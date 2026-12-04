@@ -88,6 +88,162 @@ function validateForm(form) {
 }
 
 // ---------------------------------------------------------------------------
+// Exportação Excel (.xlsx via SheetJS)
+// ---------------------------------------------------------------------------
+
+function fileSlug(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+    .slice(0, 60);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  setTimeout(() => {
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+function downloadCsv(rows, filename) {
+  const csv = rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const value = cell === null || cell === undefined ? '' : String(cell);
+          return /[";\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+        })
+        .join(';')
+    )
+    .join('\r\n');
+  downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), filename.replace(/\.xlsx$/i, '.csv'));
+}
+
+function exportBadgeExcel(badge) {
+  const rows = [
+    ['MICROWAVE · CRACHÁ DE IDENTIFICAÇÃO', '', '', ''],
+    ['AFL Engenharia · Aviat · Vivo', '', '', ''],
+    [],
+    ['Site', badge.site || ''],
+    ['Equipamento', badge.equipment || ''],
+    ['Serial Number', badge.serial || ''],
+    ['Fabricante', badge.manufacturer || ''],
+    ['Integradora', badge.integrator || ''],
+    ['Operadora', badge.operator || ''],
+    [],
+    ['Alimentação redundante', '', '', ''],
+    ['', 'Fonte', 'Via', 'Disjuntor'],
+    ['Via A', badge.powerA || '', badge.viaA || '', badge.breakerA || ''],
+    ['Via B', badge.powerB || '', badge.viaB || '', badge.breakerB || ''],
+    [],
+    ['Rede', '', '', ''],
+    ['IP', badge.ip || ''],
+    ['Gateway', badge.gateway || ''],
+    ['Máscara', badge.netmask || ''],
+    [],
+    ['Observações', badge.notes || ''],
+    [],
+    ['Exportado em', formatDateTime(new Date().toISOString())],
+  ];
+
+  const baseName = ['cracha', fileSlug(badge.site), fileSlug(badge.serial)]
+    .filter(Boolean)
+    .join('-') || 'cracha-microwave';
+  const filename = baseName + '.xlsx';
+
+  if (typeof XLSX === 'undefined') {
+    downloadCsv(rows, filename);
+    return 'csv';
+  }
+
+  const worksheet = XLSX.utils.aoa_to_sheet(rows);
+  worksheet['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 16 }];
+  worksheet['!rows'] = [{ hpt: 26 }, { hpt: 18 }];
+  worksheet['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
+    { s: { r: 3, c: 1 }, e: { r: 3, c: 3 } },
+    { s: { r: 4, c: 1 }, e: { r: 4, c: 3 } },
+    { s: { r: 5, c: 1 }, e: { r: 5, c: 3 } },
+    { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
+    { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
+    { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
+    { s: { r: 10, c: 0 }, e: { r: 10, c: 3 } },
+    { s: { r: 15, c: 0 }, e: { r: 15, c: 3 } },
+    { s: { r: 20, c: 1 }, e: { r: 20, c: 3 } },
+    { s: { r: 22, c: 1 }, e: { r: 22, c: 3 } },
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Crachá');
+  XLSX.writeFile(workbook, filename, { compression: true });
+  return 'xlsx';
+}
+
+function exportListExcel(badges) {
+  const headers = [
+    'Site', 'Equipamento', 'Serial Number', 'Fabricante', 'Integradora', 'Operadora',
+    'Fonte A', 'Via A', 'Disjuntor A', 'Fonte B', 'Via B', 'Disjuntor B',
+    'IP', 'Gateway', 'Máscara', 'Observações', 'Criado em', 'Atualizado em',
+  ];
+
+  const rows = [
+    headers,
+    ...badges.map((badge) => [
+      badge.site || '',
+      badge.equipment || '',
+      badge.serial || '',
+      badge.manufacturer || '',
+      badge.integrator || '',
+      badge.operator || '',
+      badge.powerA || '',
+      badge.viaA || '',
+      badge.breakerA || '',
+      badge.powerB || '',
+      badge.viaB || '',
+      badge.breakerB || '',
+      badge.ip || '',
+      badge.gateway || '',
+      badge.netmask || '',
+      badge.notes || '',
+      formatDateTime(badge.createdAt),
+      formatDateTime(badge.updatedAt),
+    ]),
+  ];
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const filename = 'crachas-microwave-' + stamp + '.xlsx';
+
+  if (typeof XLSX === 'undefined') {
+    downloadCsv(rows, filename);
+    return 'csv';
+  }
+
+  const worksheet = XLSX.utils.aoa_to_sheet(rows);
+  worksheet['!cols'] = [
+    { wch: 26 }, { wch: 26 }, { wch: 20 }, { wch: 16 }, { wch: 20 }, { wch: 14 },
+    { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 12 },
+    { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 42 }, { wch: 18 }, { wch: 18 },
+  ];
+  worksheet['!autofilter'] = { ref: 'A1:R' + rows.length };
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Crachás');
+  XLSX.writeFile(workbook, filename, { compression: true });
+  return 'xlsx';
+}
+
+// ---------------------------------------------------------------------------
 // Ícones (Carbon inline, 32x32)
 // ---------------------------------------------------------------------------
 
@@ -132,6 +288,12 @@ const ICONS = {
   arrowUpRight: (
     <g>
       <path d="M10 6v2h12.59L6 24.59 7.41 26 24 9.41V22h2V6H10z" />
+    </g>
+  ),
+  download: (
+    <g>
+      <path d="M17 4h-2v15.17l-5.59-5.58L8 15l8 8 8-8-1.41-1.41L17 19.17V4z" />
+      <path d="M4 26h24v2H4z" />
     </g>
   ),
 };
@@ -521,6 +683,42 @@ function App() {
     }
   }
 
+  function exportToast(format, message) {
+    setToast({
+      kind: 'success',
+      title: format === 'xlsx' ? 'Arquivo Excel gerado' : 'Arquivo CSV gerado',
+      message: format === 'xlsx'
+        ? message
+        : 'A biblioteca Excel não carregou; o download foi feito em CSV.',
+    });
+  }
+
+  function handleExportBadge(badge) {
+    try {
+      const format = exportBadgeExcel(badge);
+      exportToast(format, 'Crachá de ' + (badge.site || 'Microwave') + ' exportado em .xlsx.');
+    } catch (error) {
+      setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
+    }
+  }
+
+  function handleExportList(records) {
+    if (!records.length) {
+      setToast({
+        kind: 'error',
+        title: 'Nada para exportar',
+        message: 'Nenhum registro corresponde ao filtro atual.',
+      });
+      return;
+    }
+    try {
+      const format = exportListExcel(records);
+      exportToast(format, records.length + ' crachá(s) exportado(s) para .xlsx.');
+    } catch (error) {
+      setToast({ kind: 'error', title: 'Falha ao exportar', message: cleanError(error) });
+    }
+  }
+
   const totalLabel = loading ? '…' : badges.length;
   const sitesLabel = loading ? '…' : sitesCount;
 
@@ -626,6 +824,14 @@ function App() {
             </div>
             <div className="toolbar-side">
               <span className="result-count">{filteredBadges.length} de {badges.length} registros</span>
+              <AppButton
+                kind="tertiary"
+                icon="download"
+                onClick={() => handleExportList(filteredBadges)}
+                disabled={loading || filteredBadges.length === 0}
+              >
+                Exportar Excel
+              </AppButton>
               <AppButton kind="ghost" onClick={() => loadBadges()} disabled={loading}>Atualizar</AppButton>
             </div>
           </div>
@@ -710,6 +916,15 @@ function App() {
                           onClick={() => openEdit(badge)}
                         >
                           <Icon name="edit" size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="cds--btn cds--btn--ghost"
+                          title="Exportar para Excel"
+                          aria-label={'Exportar crachá de ' + (badge.site || '') + ' para Excel'}
+                          onClick={() => handleExportBadge(badge)}
+                        >
+                          <Icon name="download" size={18} />
                         </button>
                         <button
                           type="button"
@@ -993,6 +1208,13 @@ function App() {
               }}
             >
               Editar
+            </button>
+            <button
+              type="button"
+              className="cds--btn cds--btn--tertiary"
+              onClick={() => handleExportBadge(preview)}
+            >
+              Exportar Excel
             </button>
             <button type="button" className="cds--btn cds--btn--primary" onClick={() => printBadge(preview)}>
               Imprimir

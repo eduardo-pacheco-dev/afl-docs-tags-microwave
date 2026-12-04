@@ -41,7 +41,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 2 |
+| Versão | 3 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -106,6 +106,17 @@ estiver vazia.
 - O ID da planilha é armazenado em **Script Properties** e pode ser trocado com
   `setSpreadsheetId`.
 
+## Exportação para Excel
+
+- **Lista filtrada:** botão **Exportar Excel** na barra de ferramentas gera uma
+  planilha `.xlsx` com todos os registros visíveis e autofiltro no cabeçalho.
+- **Crachá individual:** ícone de download em cada linha exporta o crachá em
+  uma ficha formatada (identificação, alimentação, rede e observações).
+- **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
+  individual.
+- A geração usa a biblioteca **SheetJS** no navegador. Se o CDN estiver
+  indisponível, o app baixa automaticamente um `.csv` compatível com Excel.
+
 ## Interface
 
 - Listagem com busca por site, equipamento, serial, IP, operadora ou disjuntor.
@@ -137,5 +148,5 @@ Nova versão**) para que a URL publicada passe a usar o código atualizado.
 
 - Os logos são representações tipográficas (wordmarks) de Aviat, AFL Engenharia
   e Vivo, sem uso de arquivos de imagem externos.
-- O app precisa de acesso à internet no navegador para carregar React, Carbon e
-  IBM Plex pelos CDNs (unpkg e Google Fonts).
+- O app precisa de acesso à internet no navegador para carregar React, Carbon,
+  IBM Plex e SheetJS pelos CDNs (unpkg, Google Fonts e SheetJS).
