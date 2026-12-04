@@ -43,7 +43,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 7 |
+| Versão | 8 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -131,16 +131,6 @@ estiver vazia.
   edição, sem precisar salvar primeiro.
 - Em telas menores, a prévia passa para cima do formulário e se adapta ao
   espaço disponível.
-
-## Edição online no Google Sheets
-
-- **Na listagem:** o ícone de planilha em cada linha abre o Google Sheets já
-  posicionado e com a linha daquele crachá selecionada.
-- **Na pré-visualização:** o botão **Editar no Google Sheets** faz o mesmo.
-- O link usa o `gid` da aba e o intervalo `A{linha}:AH{linha}`. Se a linha não
-  estiver disponível no cliente, o backend resolve pelo ID do crachá.
-- Para que outras pessoas usem esse atalho, elas também precisam ter acesso de
-  leitura/edição à planilha.
 
 ## Interface
 
