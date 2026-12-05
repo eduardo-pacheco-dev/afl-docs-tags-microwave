@@ -193,6 +193,92 @@ function logoOptionsFor(category, settings) {
   return predefined.concat(custom);
 }
 
+function normalizeRevision(value) {
+  const raw = String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!raw) return '';
+  const m = raw.match(/^REV([A-Z]+)$/) || raw.match(/^([A-Z]+)$/);
+  if (!m) return String(value || '').trim();
+  return 'Rev' + m[1];
+}
+
+function revisionToIndex(revision) {
+  const norm = normalizeRevision(revision);
+  const m = norm.match(/^Rev([A-Z]+)$/);
+  if (!m) return 0;
+  const letters = m[1];
+  let n = 0;
+  for (let i = 0; i < letters.length; i += 1) {
+    n = n * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return n;
+}
+
+function indexToRevision(index) {
+  let n = Math.max(1, Number(index) || 1);
+  let letters = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return 'Rev' + letters;
+}
+
+function nextRevisionValue(current) {
+  const idx = revisionToIndex(current);
+  return indexToRevision((idx || 0) + 1);
+}
+
+function badgeVersionKey(badge) {
+  const code = String((badge && badge.aflCode) || '').trim().toLowerCase();
+  if (code) return 'code:' + code;
+  const site = String((badge && badge.site) || '').trim().toLowerCase();
+  const equipment = String((badge && badge.equipment) || '').trim().toLowerCase();
+  const operator = String((badge && badge.operator) || '').trim().toLowerCase();
+  const fallback = [site, equipment, operator].join('|');
+  if (fallback.replace(/\|/g, '').trim()) return 'fallback:' + fallback;
+  return 'id:' + String((badge && badge.id) || '');
+}
+
+function getNextRevisionForBadge(badges, badge) {
+  const key = badgeVersionKey(badge);
+  let max = 0;
+  (Array.isArray(badges) ? badges : []).forEach((item) => {
+    if (badgeVersionKey(item) !== key) return;
+    max = Math.max(max, revisionToIndex(item.revision));
+  });
+  const current = revisionToIndex(badge && badge.revision);
+  const base = Math.max(max, current);
+  return indexToRevision((base || 0) + 1);
+}
+
+function badgeTimestamp(badge) {
+  const value = Date.parse((badge && (badge.updatedAt || badge.createdAt)) || '');
+  return Number.isNaN(value) ? 0 : value;
+}
+
+function getLatestBadges(list) {
+  const grouped = new Map();
+  (Array.isArray(list) ? list : []).forEach((badge) => {
+    const key = badgeVersionKey(badge);
+    const current = grouped.get(key);
+    if (!current) {
+      grouped.set(key, badge);
+      return;
+    }
+    const revDiff = revisionToIndex(badge.revision) - revisionToIndex(current.revision);
+    if (revDiff > 0 || (revDiff === 0 && badgeTimestamp(badge) >= badgeTimestamp(current))) {
+      grouped.set(key, badge);
+    }
+  });
+
+  return Array.from(grouped.values()).sort((a, b) => {
+    const timeDiff = badgeTimestamp(b) - badgeTimestamp(a);
+    if (timeDiff !== 0) return timeDiff;
+    return String(b.id || '').localeCompare(String(a.id || ''));
+  });
+}
+
 const LOGO_STORAGE_KEY = 'microwave.badge.logos.v1';
 
 function loadLocalLogoSettings() {
@@ -697,6 +783,18 @@ const ICONS = {
       <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
     </g>
   ),
+  renew: (
+    <g>
+      <path d="M12 10H6.78A11 11 0 0127 16h-2A9 9 0 008.32 12H12zM20 22h5.22A11 11 0 015 16h2a9 9 0 0016.68 4H20z" />
+      <path d="M11 6v8H3V12h6V6zM29 20v2h-6v6h-2v-8z" />
+    </g>
+  ),
+  details: (
+    <g>
+      <path d="M16 4H6v24h20V14zm0 2.83L23.17 14H16zM8 26V6h6v10h10v10z" />
+      <path d="M11 18h10v2H11zM11 22h7v2h-7z" />
+    </g>
+  ),
   overflow: (
     <g>
       <circle cx="16" cy="8" r="2" />
@@ -1123,7 +1221,7 @@ function printBothBadges() {
 // Ações da linha (menu suspenso)
 // ---------------------------------------------------------------------------
 
-function RowActions({ badge, onView, onEdit, onExport, onDelete }) {
+function RowActions({ badge, onView, onDetails, onEdit, onExport, onDelete }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef(null);
@@ -1214,6 +1312,10 @@ function RowActions({ badge, onView, onEdit, onExport, onDelete }) {
           <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onView(badge))}>
             <Icon name="view" size={16} />
             <span>Visualizar / Imprimir</span>
+          </button>
+          <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onDetails(badge))}>
+            <Icon name="details" size={16} />
+            <span>Detalhes</span>
           </button>
           <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onEdit(badge))}>
             <Icon name="edit" size={16} />
@@ -1347,6 +1449,195 @@ function LogoPicker({ title, hint, category, nameKey, logoKey, draft, onChange, 
         ) : null}
       </div>
     </div>
+  );
+}
+
+function DetailItem({ label, value, mono }) {
+  const text = String(value || '').trim();
+  return (
+    <div className="detail-item">
+      <dt className="detail-item__label">{label}</dt>
+      <dd className={'detail-item__value' + (mono ? ' mono' : '')}>{text || '—'}</dd>
+    </div>
+  );
+}
+
+function BadgeDetailsPage({ badge, end, onChangeEnd, onBack, onEdit, onExport, onView, settings, allBadges }) {
+  const shown = buildEndBadge(badge, end);
+  const channels = Array.isArray(shown.channels) && shown.channels.length
+    ? shown.channels
+    : [{ tx: shown.channelTx || '', rx: shown.channelRx || '', polarization: shown.polarization || '' }];
+  const history = (Array.isArray(allBadges) ? allBadges : [])
+    .filter((item) => badgeVersionKey(item) === badgeVersionKey(badge))
+    .sort((a, b) => {
+      const revDiff = revisionToIndex(b.revision) - revisionToIndex(a.revision);
+      if (revDiff !== 0) return revDiff;
+      return badgeTimestamp(b) - badgeTimestamp(a);
+    });
+
+  return (
+    <main className="page details-page">
+      <section className="page-heading">
+        <div>
+          <p className="page-eyebrow">Detalhes do crachá</p>
+          <h1>{badge.site || 'Crachá sem site'}</h1>
+          <p className="page-description">
+            Visualização completa dos dados cadastrados para o enlace.
+          </p>
+        </div>
+        <div className="details-page__actions">
+          <AppButton kind="ghost" icon="back" onClick={onBack}>Voltar</AppButton>
+          <AppButton kind="tertiary" icon="view" onClick={() => onView(badge)}>Visualizar / Imprimir</AppButton>
+          <AppButton kind="tertiary" icon="edit" onClick={() => onEdit(badge)}>Editar</AppButton>
+          <AppButton kind="primary" icon="download" onClick={() => onExport(badge, 'xlsx')}>Exportar Excel</AppButton>
+        </div>
+      </section>
+
+      <section className="details-layout">
+        <div className="details-main">
+          <section className="settings-card">
+            <h2 className="settings-card__title">Resumo</h2>
+            <dl className="detail-grid">
+              <DetailItem label="AFL Code" value={badge.aflCode} mono />
+              <DetailItem label="Revisão" value={badge.revision} mono />
+              <DetailItem label="Site / Estação" value={badge.site} />
+              <DetailItem label="Equipamento" value={badge.equipment} />
+              <DetailItem label="Fabricante" value={badge.manufacturer} />
+              <DetailItem label="Integradora" value={badge.integrator} />
+              <DetailItem label="Operadora" value={badge.operator} />
+              <DetailItem label="Banda" value={badge.band} />
+              <DetailItem label="Atualizado em" value={formatDateTime(badge.updatedAt)} />
+            </dl>
+          </section>
+
+          <section className="settings-card">
+            <h2 className="settings-card__title">Identificação e enlace</h2>
+            <dl className="detail-grid">
+              <DetailItem label="Direção" value={badge.direction} />
+              <DetailItem label="Distância do enlace" value={badge.linkDistance} />
+              <DetailItem label="Modulação" value={badge.modulation} />
+              <DetailItem label="Polarização" value={badge.polarization} />
+              <DetailItem label="TRIB" value={badge.trib} />
+              <DetailItem label="Painel Ethernet" value={badge.panelEthernet} />
+              <DetailItem label="Modelo da Antena A" value={badge.antennaModel} />
+              <DetailItem label="Altura da Antena A" value={badge.antennaHeight} />
+              <DetailItem label="Modelo da Antena B" value={badge.antennaModelB} />
+              <DetailItem label="Altura da Antena B" value={badge.antennaHeightB} />
+              <DetailItem label="Azimute" value={badge.azimuth} />
+              <DetailItem label="Gateway da Rede" value={badge.networkGateway} mono />
+            </dl>
+          </section>
+
+          <section className="settings-card">
+            <h2 className="settings-card__title">Canais</h2>
+            <div className="table-scroll">
+              <table className="cds--data-table">
+                <thead>
+                  <tr>
+                    <th scope="col"><span className="cds--table-header-label">Canal</span></th>
+                    <th scope="col"><span className="cds--table-header-label">TX (MHz)</span></th>
+                    <th scope="col"><span className="cds--table-header-label">RX (MHz)</span></th>
+                    <th scope="col"><span className="cds--table-header-label">Polarização</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {channels.map((channel, index) => (
+                    <tr key={'detail-channel-' + index}>
+                      <td>{'Canal ' + (index + 1)}</td>
+                      <td className="mono">{channel.tx || '—'}</td>
+                      <td className="mono">{channel.rx || '—'}</td>
+                      <td>{channel.polarization || badge.polarization || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="settings-card">
+            <h2 className="settings-card__title">Alimentação e rede</h2>
+            <dl className="detail-grid">
+              <DetailItem label="Alimentação A (Fonte)" value={badge.powerA} mono />
+              <DetailItem label="Via A" value={badge.viaA} />
+              <DetailItem label="Disjuntor A" value={badge.breakerA} />
+              <DetailItem label="Alimentação B (Fonte)" value={badge.powerB} mono />
+              <DetailItem label="Via B" value={badge.viaB} />
+              <DetailItem label="Disjuntor B" value={badge.breakerB} />
+              <DetailItem label="IP" value={badge.ip} mono />
+              <DetailItem label="Gateway" value={badge.gateway} mono />
+              <DetailItem label="Máscara" value={badge.netmask} mono />
+            </dl>
+          </section>
+
+          <section className="settings-card">
+            <h2 className="settings-card__title">Medições e controle</h2>
+            <dl className="detail-grid">
+              <DetailItem label="Potência TX (dBm)" value={badge.txPower} mono />
+              <DetailItem label="Potência RX (dBm)" value={badge.rxPower} mono />
+              <DetailItem label="Comprimento do Cabo" value={badge.cableLength} />
+              <DetailItem label="OC" value={badge.oc} mono />
+              <DetailItem label="CHAVE" value={badge.chave} mono />
+              <DetailItem label="Criado em" value={formatDateTime(badge.createdAt)} />
+            </dl>
+            <div className="detail-notes">
+              <p className="detail-item__label">Observações</p>
+              <p className="detail-notes__value">{badge.notes || '—'}</p>
+            </div>
+          </section>
+
+          <section className="settings-card">
+            <h2 className="settings-card__title">Histórico de revisões</h2>
+            <p className="settings-card__hint">Revisões registradas para este crachá. A tabela principal exibe apenas a última.</p>
+            <div className="table-scroll">
+              <table className="cds--data-table">
+                <thead>
+                  <tr>
+                    <th scope="col"><span className="cds--table-header-label">Revisão</span></th>
+                    <th scope="col"><span className="cds--table-header-label">Atualizado em</span></th>
+                    <th scope="col"><span className="cds--table-header-label">Site</span></th>
+                    <th scope="col"><span className="cds--table-header-label">Status</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((item) => {
+                    const isCurrent = item.id === badge.id;
+                    const isLatest = history[0] && item.id === history[0].id;
+                    return (
+                      <tr key={'rev-' + item.id}>
+                        <td className="mono">{normalizeRevision(item.revision) || item.revision || '—'}</td>
+                        <td>{formatDateTime(item.updatedAt)}</td>
+                        <td>{item.site || '—'}</td>
+                        <td>{isCurrent ? 'Selecionada' : (isLatest ? 'Última' : 'Histórico')}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <aside className="details-aside">
+          <section className="settings-card details-preview-card">
+            <div className="details-preview-card__head">
+              <div>
+                <h2 className="settings-card__title">Prévia do crachá</h2>
+                <p className="settings-card__hint">Visualização da ponta selecionada.</p>
+              </div>
+              <div className="end-switch" role="tablist" aria-label="Ponta do enlace">
+                <button type="button" role="tab" aria-selected={end === 'A'} className={'end-switch__btn' + (end === 'A' ? ' is-active' : '')} onClick={() => onChangeEnd('A')}>Ponta A</button>
+                <button type="button" role="tab" aria-selected={end === 'B'} className={'end-switch__btn' + (end === 'B' ? ' is-active' : '')} onClick={() => onChangeEnd('B')}>Ponta B</button>
+              </div>
+            </div>
+            <div className="edit-preview__stage details-preview-stage">
+              <div className="edit-preview__canvas">
+                <BadgePreview badge={shown} id="badge-details-preview" settings={settings} />
+              </div>
+            </div>
+          </section>
+        </aside>
+      </section>
+    </main>
   );
 }
 
@@ -1541,6 +1832,8 @@ function App() {
   const [preview, setPreview] = useState(null);
   const [previewEnd, setPreviewEnd] = useState('A');
   const [editEnd, setEditEnd] = useState('A');
+  const [detailsBadge, setDetailsBadge] = useState(null);
+  const [detailsEnd, setDetailsEnd] = useState('A');
   const [deleting, setDeleting] = useState(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -1586,24 +1879,26 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  const latestBadges = useMemo(() => getLatestBadges(badges), [badges]);
+
   const filteredBadges = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return badges;
-    return badges.filter((badge) =>
+    if (!term) return latestBadges;
+    return latestBadges.filter((badge) =>
       [
         badge.aflCode, badge.revision, badge.site, badge.equipment, badge.manufacturer,
         badge.operator, badge.band, badge.ip, badge.gateway, badge.oc, badge.chave,
         badge.direction, badge.notes,
       ].some((value) => String(value || '').toLowerCase().includes(term))
     );
-  }, [badges, query]);
+  }, [latestBadges, query]);
 
   const sitesCount = useMemo(
-    () => new Set(badges.map((badge) => (badge.site || '').trim()).filter(Boolean)).size,
-    [badges]
+    () => new Set(latestBadges.map((badge) => (badge.site || '').trim()).filter(Boolean)).size,
+    [latestBadges]
   );
 
-  const lastUpdate = badges.length ? badges[0].updatedAt : '';
+  const lastUpdate = latestBadges.length ? latestBadges[0].updatedAt : '';
 
   function openCreate() {
     setEditing(null);
@@ -1615,6 +1910,7 @@ function App() {
       operator: settings.operator || DEFAULT_SETTINGS.operator,
       band: settings.defaultBand || '',
       polarization: settings.defaultPolarization || '',
+      revision: 'RevA',
       channels: [{
         tx: '',
         rx: '',
@@ -1634,7 +1930,10 @@ function App() {
   function openEdit(badge) {
     setEditing(badge);
     setEditEnd('A');
-    setForm(toFormValues(badge));
+    const nextForm = toFormValues(badge);
+    // A revisão exibida é a atual; ao salvar, o sistema gera automaticamente a próxima.
+    nextForm.revision = normalizeRevision(badge.revision) || 'RevA';
+    setForm(nextForm);
     setFormLogos({
       manufacturerLogo: settings.manufacturerLogo || DEFAULT_SETTINGS.manufacturerLogo,
       integratorLogo: settings.integratorLogo || DEFAULT_SETTINGS.integratorLogo,
@@ -1648,6 +1947,12 @@ function App() {
   function openPreview(badge) {
     setPreviewEnd('A');
     setPreview(badge);
+  }
+
+  function openDetails(badge) {
+    setDetailsBadge(badge);
+    setDetailsEnd('A');
+    setView('details');
   }
 
   function updateSetting(key, value) {
@@ -1828,17 +2133,28 @@ function App() {
     setSaving(true);
     try {
       if (editing) {
-        await gsRun('updateBadge', editing.id, form);
+        const nextRevision = getNextRevisionForBadge(badges, { ...editing, ...form });
+        const newPayload = { ...form, revision: nextRevision };
+
+        // Cria um novo registro como próxima revisão e preserva o registro anterior no histórico.
+        await gsRun('createBadge', newPayload);
+
+        setFormOpen(false);
+        setToast({
+          kind: 'success',
+          title: 'Nova revisão gerada',
+          message: (form.site || editing.site || 'Crachá') + ' foi salvo como ' + nextRevision + '.',
+        });
       } else {
-        await gsRun('createBadge', form);
+        const normalizedForm = { ...form, revision: normalizeRevision(form.revision) || 'RevA' };
+        await gsRun('createBadge', normalizedForm);
+        setFormOpen(false);
+        setToast({
+          kind: 'success',
+          title: 'Crachá criado',
+          message: normalizedForm.site.trim() + ' foi cadastrado com sucesso.',
+        });
       }
-      const site = form.site.trim();
-      setFormOpen(false);
-      setToast({
-        kind: 'success',
-        title: editing ? 'Crachá atualizado' : 'Crachá criado',
-        message: site + ' foi ' + (editing ? 'atualizado' : 'cadastrado') + ' com sucesso.',
-      });
       await loadBadges(true);
     } catch (error) {
       setFormAlert(cleanError(error));
@@ -1846,6 +2162,7 @@ function App() {
       setSaving(false);
     }
   }
+
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -1888,6 +2205,7 @@ function App() {
   const previewBadge = preview ? buildEndBadge(preview, previewEnd) : null;
   const previewBadgeA = preview ? buildEndBadge(preview, 'A') : null;
   const previewBadgeB = preview ? buildEndBadge(preview, 'B') : null;
+  const detailsSource = detailsBadge ? (badges.find((item) => item.id === detailsBadge.id) || detailsBadge) : null;
 
   return (
     <React.Fragment>
@@ -1925,6 +2243,27 @@ function App() {
           onUploadLogo={handleUploadLogo}
           onRemoveCustomLogo={handleRemoveCustomLogo}
         />
+      ) : view === 'details' && detailsSource ? (
+        <BadgeDetailsPage
+          badge={detailsSource}
+          end={detailsEnd}
+          onChangeEnd={setDetailsEnd}
+          onBack={() => { setView('badges'); setDetailsBadge(null); }}
+          onEdit={(badge) => { setView('badges'); openEdit(badge); }}
+          onExport={handleExportBadge}
+          onView={openPreview}
+          settings={settings}
+          allBadges={badges}
+        />
+      ) : view === 'details' ? (
+        <main className="page">
+          <section className="empty-state">
+            <div className="empty-state__icon"><Icon name="warning" size={48} /></div>
+            <h3>Crachá não encontrado</h3>
+            <p>O registro pode ter sido removido ou ainda não foi carregado.</p>
+            <AppButton kind="tertiary" onClick={() => setView('badges')}>Voltar à lista</AppButton>
+          </section>
+        </main>
       ) : (
       <main className="page">
         <section className="page-heading">
@@ -1998,7 +2337,7 @@ function App() {
               </div>
             </div>
             <div className="toolbar-side">
-              <span className="result-count">{filteredBadges.length} de {badges.length} registros</span>
+              <span className="result-count">{filteredBadges.length} de {latestBadges.length} registros</span>
               <AppButton kind="ghost" icon="refresh" onClick={() => loadBadges()} disabled={loading}>
                 Atualizar
               </AppButton>
@@ -2058,6 +2397,7 @@ function App() {
                       <RowActions
                         badge={badge}
                         onView={openPreview}
+                        onDetails={openDetails}
                         onEdit={openEdit}
                         onExport={handleExportBadge}
                         onDelete={setDeleting}
@@ -2100,7 +2440,7 @@ function App() {
 
       <Modal
         open={formOpen}
-        title={editing ? 'Editar crachá' : 'Novo crachá'}
+        title={editing ? 'Editar crachá (gera nova revisão)' : 'Novo crachá'}
         label="Identificação de campo"
         onClose={closeForm}
         className="badge-form-modal"
@@ -2110,7 +2450,7 @@ function App() {
               Cancelar
             </button>
             <button type="submit" form="badge-form" className="cds--btn cds--btn--primary" disabled={saving}>
-              {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Criar crachá'}
+              {saving ? 'Salvando…' : editing ? 'Salvar como nova revisão' : 'Criar crachá'}
             </button>
           </React.Fragment>
         }
@@ -2210,7 +2550,7 @@ function App() {
           <section className="form-section">
             <h3 className="form-section__title">Controle interno</h3>
             <p className="form-section__hint">
-              Identificações administrativas para controle e rastreio.
+              Identificações administrativas para controle e rastreio. Ao editar e salvar um crachá, a revisão é incrementada automaticamente (RevA, RevB, RevC...).
             </p>
             <div className="form-grid">
               <Field
@@ -2222,15 +2562,28 @@ function App() {
                 placeholder="Ex.: AFL-0001"
                 maxLength={100}
               />
-              <Field
-                id="revision"
-                label="Revisão"
-                mono
-                value={form.revision}
-                onChange={(value) => setField('revision', value)}
-                placeholder="Ex.: Rev. 01"
-                maxLength={50}
-              />
+              <div className="cds--form-item">
+                <label className="cds--label" htmlFor="revision">Revisão</label>
+                <div className="revision-field">
+                  <input
+                    id="revision"
+                    className="cds--text-input mono-input"
+                    value={form.revision}
+                    onChange={(event) => setField('revision', event.target.value)}
+                    placeholder="RevA"
+                    maxLength={20}
+                  />
+                  <button
+                    type="button"
+                    className="cds--btn cds--btn--tertiary cds--btn--sm"
+                    onClick={() => setField('revision', nextRevisionValue(form.revision || 'RevA'))}
+                    title="Incrementar revisão"
+                  >
+                    Próxima
+                  </button>
+                </div>
+                <div className="cds--form__helper-text">Use letras: RevA, RevB, RevC...</div>
+              </div>
               <Field
                 id="oc"
                 label="OC"

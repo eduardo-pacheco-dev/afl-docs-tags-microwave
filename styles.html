@@ -246,6 +246,118 @@ html {
   margin-top: 1.5rem;
 }
 
+/* -------------------------------------------------------------------------
+   Detalhes do crachá
+   ------------------------------------------------------------------------- */
+
+.details-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.details-main,
+.details-aside {
+  min-width: 0;
+}
+
+.detail-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.detail-item {
+  min-width: 0;
+}
+
+.detail-item__label {
+  margin: 0 0 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--app-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.detail-item__value {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--app-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-notes {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.detail-notes__value {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.details-preview-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.details-preview-card__head .settings-card__title {
+  margin-bottom: 0.1rem;
+}
+
+.details-preview-card__head .settings-card__hint {
+  margin-bottom: 0;
+}
+
+.details-preview-stage {
+  min-height: 0;
+}
+
+@media (max-width: 1200px) {
+  .details-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .details-page__actions {
+    width: 100%;
+  }
+  .details-page__actions .cds--btn {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 .logo-picker + .logo-picker {
   margin-top: 1.25rem;
 }
@@ -1038,6 +1150,18 @@ html {
 
 .form-grid--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.revision-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.revision-field .cds--btn {
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .form-grid .cds--form-item {
