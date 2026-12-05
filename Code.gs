@@ -17,6 +17,16 @@ const CONFIG = {
   sheetName: 'Crachas',
   spreadsheetTitle: 'Microwave · Crachás',
   propertyKey: 'MICROWAVE_BADGE_SPREADSHEET_ID',
+  settingsKey: 'MICROWAVE_BADGE_SETTINGS',
+};
+
+const DEFAULT_SETTINGS = {
+  manufacturer: 'Aviat Networks',
+  integrator: 'AFL Engenharia',
+  operator: 'Vivo',
+  defaultBand: '',
+  defaultPolarization: 'VERTICAL',
+  badgeWidthCm: 10,
 };
 
 /**
@@ -276,6 +286,48 @@ function getAppInfo() {
     spreadsheetUrl: spreadsheet.getUrl(),
     sheetName: CONFIG.sheetName,
     count: Math.max(sheet.getLastRow() - 1, 0),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Configurações
+// ---------------------------------------------------------------------------
+
+function getSettings() {
+  const raw = PropertiesService.getScriptProperties().getProperty(CONFIG.settingsKey);
+  let stored = {};
+  try {
+    stored = raw ? JSON.parse(raw) : {};
+  } catch (err) {
+    stored = {};
+  }
+  return normalizeSettings_(stored);
+}
+
+function saveSettings(input) {
+  const settings = normalizeSettings_(input);
+  PropertiesService.getScriptProperties().setProperty(CONFIG.settingsKey, JSON.stringify(settings));
+  return settings;
+}
+
+function normalizeSettings_(input) {
+  const data = input || {};
+  const text = (value, fallback, maxLength) => {
+    const stringValue = value === null || value === undefined ? '' : String(value).trim();
+    return (stringValue || fallback || '').slice(0, maxLength);
+  };
+  const width = Number(data.badgeWidthCm);
+  const badgeWidthCm = Number.isFinite(width) && width >= 5 && width <= 13
+    ? Math.round(width * 10) / 10
+    : DEFAULT_SETTINGS.badgeWidthCm;
+
+  return {
+    manufacturer: text(data.manufacturer, DEFAULT_SETTINGS.manufacturer, 120),
+    integrator: text(data.integrator, DEFAULT_SETTINGS.integrator, 120),
+    operator: text(data.operator, DEFAULT_SETTINGS.operator, 80),
+    defaultBand: text(data.defaultBand, DEFAULT_SETTINGS.defaultBand, 50),
+    defaultPolarization: text(data.defaultPolarization, DEFAULT_SETTINGS.defaultPolarization, 50),
+    badgeWidthCm: badgeWidthCm,
   };
 }
 

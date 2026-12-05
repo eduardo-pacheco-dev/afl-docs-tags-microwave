@@ -53,6 +53,17 @@ const BADGE_FIELDS = [
   'oc', 'chave', 'antennaHeightB', 'antennaModelB',
 ];
 
+const DEFAULT_SETTINGS = {
+  manufacturer: 'Aviat Networks',
+  integrator: 'AFL Engenharia',
+  operator: 'Vivo',
+  defaultBand: '',
+  defaultPolarization: 'VERTICAL',
+  badgeWidthCm: 10,
+};
+
+let currentSettings = { ...DEFAULT_SETTINGS };
+
 const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
 function gsRun(fn, ...args) {
@@ -449,6 +460,9 @@ async function exportBadgeExcel(badge) {
   workbook.creator = 'Microwave Tags';
   workbook.created = new Date();
 
+  const badgeWidthCm = Math.min(13, Math.max(5, Number(currentSettings.badgeWidthCm) || 10));
+  const sideMarginIn = ((21 - badgeWidthCm) / 2) / 2.54;
+
   const worksheet = workbook.addWorksheet('Ponta A e B', {
     views: [{ showGridLines: false }],
     pageSetup: {
@@ -458,8 +472,8 @@ async function exportBadgeExcel(badge) {
       fitToWidth: 1,
       fitToHeight: 0,
       horizontalCentered: true,
-      // A4 retrato (21 cm) com 5,5 cm de margem de cada lado = 10 cm úteis.
-      margins: { left: 2.165, right: 2.165, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+      // A4 retrato (21 cm) com margens laterais iguais para obter a largura configurada.
+      margins: { left: sideMarginIn, right: sideMarginIn, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
     },
   });
 
@@ -543,6 +557,15 @@ const ICONS = {
       <circle cx="16" cy="24" r="2" />
     </g>
   ),
+  settings: (
+    <g>
+      <path d="M4 9h9v2H4zM19 9h9v2h-9z" />
+      <circle cx="16" cy="10" r="3" />
+      <path d="M4 21h9v2H4zM19 21h9v2h-9z" />
+      <circle cx="10" cy="22" r="3" />
+    </g>
+  ),
+  back: <path d="M10 6l-6 6 6 6 1.41-1.41L7.83 13H26v-2H7.83l3.58-3.59z" />,
 };
 
 function Icon({ name, size = 20, className = '' }) {
@@ -576,7 +599,10 @@ function AppButton({ kind = 'tertiary', icon, children, className = '', ...props
 // Componentes de formulário
 // ---------------------------------------------------------------------------
 
-function Field({ id, label, value, onChange, placeholder, required, error, mono, maxLength, help }) {
+function Field({
+  id, label, value, onChange, placeholder, required, error, mono, maxLength, help,
+  type = 'text', min, max, step, inputMode,
+}) {
   return (
     <div className="cds--form-item">
       <label htmlFor={id} className="cds--label">
@@ -587,9 +613,13 @@ function Field({ id, label, value, onChange, placeholder, required, error, mono,
         <div className="cds--text-input__field-wrapper">
           <input
             id={id}
-            type="text"
+            type={type}
+            inputMode={inputMode}
+            min={min}
+            max={max}
+            step={step}
             className={'cds--text-input' + (mono ? ' mono-input' : '') + (error ? ' cds--text-input--invalid' : '')}
-            value={value || ''}
+            value={value === undefined || value === null ? '' : value}
             placeholder={placeholder}
             maxLength={maxLength || 200}
             onChange={(event) => onChange(event.target.value)}
@@ -836,6 +866,7 @@ function printBadge(badge, elementId) {
     return;
   }
 
+  const badgeWidth = (Number(currentSettings.badgeWidthCm) || 10) + 'cm';
   const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
     .map((element) => element.outerHTML)
     .join('\n');
@@ -847,7 +878,7 @@ function printBadge(badge, elementId) {
     '<style>' +
     'html,body{margin:0;background:#fff}' +
     'body{padding:0;font-family:"IBM Plex Sans",sans-serif}' +
-    '.badge-canvas{max-width:10cm;width:10cm;border:1px solid #000}' +
+    '.badge-canvas{max-width:' + badgeWidth + ';width:' + badgeWidth + ';border:1px solid #000}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body>' +
     node.outerHTML +
@@ -887,6 +918,7 @@ function printBothBadges() {
     return;
   }
 
+  const badgeWidth = (Number(currentSettings.badgeWidthCm) || 10) + 'cm';
   const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
     .map((element) => element.outerHTML)
     .join('\n');
@@ -899,7 +931,7 @@ function printBothBadges() {
     'html,body{margin:0;background:#fff}' +
     'body{font-family:"IBM Plex Sans",sans-serif}' +
     '.badges-row{display:flex;gap:1cm;align-items:flex-start}' +
-    '.badge-canvas{max-width:10cm;width:10cm;border:1px solid #000}' +
+    '.badge-canvas{max-width:' + badgeWidth + ';width:' + badgeWidth + ';border:1px solid #000}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body><div class="badges-row">' +
     nodes.map((node) => node.outerHTML).join('') +
@@ -1040,6 +1072,140 @@ function RowActions({ badge, onView, onEdit, onExport, onDelete }) {
 }
 
 // ---------------------------------------------------------------------------
+// Configurações
+// ---------------------------------------------------------------------------
+
+function SettingsPage({ draft, onChange, onSave, onReset, saving, sheetUrl, onBack }) {
+  return (
+    <main className="page settings-page">
+      <section className="page-heading">
+        <div>
+          <p className="page-eyebrow">Administração</p>
+          <h1>Configurações</h1>
+          <p className="page-description">
+            Defina os padrões usados em novos crachás e ajuste a largura da prévia,
+            da impressão e do Excel.
+          </p>
+        </div>
+        <AppButton kind="ghost" icon="back" onClick={onBack}>Voltar aos crachás</AppButton>
+      </section>
+
+      <form onSubmit={onSave}>
+        <section className="settings-card">
+          <h2 className="settings-card__title">Empresas padrão</h2>
+          <p className="settings-card__hint">
+            Esses valores são preenchidos automaticamente ao criar um novo crachá.
+          </p>
+          <div className="form-grid form-grid--3">
+            <Field
+              id="settings-manufacturer"
+              label="Fabricante"
+              value={draft.manufacturer}
+              onChange={(value) => onChange('manufacturer', value)}
+              placeholder="Ex.: Aviat Networks"
+              maxLength={120}
+            />
+            <Field
+              id="settings-integrator"
+              label="Integradora"
+              value={draft.integrator}
+              onChange={(value) => onChange('integrator', value)}
+              placeholder="Ex.: AFL Engenharia"
+              maxLength={120}
+            />
+            <Field
+              id="settings-operator"
+              label="Operadora"
+              value={draft.operator}
+              onChange={(value) => onChange('operator', value)}
+              placeholder="Ex.: Vivo"
+              maxLength={80}
+            />
+          </div>
+        </section>
+
+        <section className="settings-card">
+          <h2 className="settings-card__title">Padrões do enlace</h2>
+          <p className="settings-card__hint">
+            Aplicados ao primeiro canal e aos campos do enlace em novos cadastros.
+          </p>
+          <div className="form-grid">
+            <Field
+              id="settings-band"
+              label="Banda padrão"
+              value={draft.defaultBand}
+              onChange={(value) => onChange('defaultBand', value)}
+              placeholder="Ex.: 15 GHz"
+              maxLength={50}
+            />
+            <Field
+              id="settings-polarization"
+              label="Polarização padrão"
+              value={draft.defaultPolarization}
+              onChange={(value) => onChange('defaultPolarization', value)}
+              placeholder="Ex.: VERTICAL"
+              maxLength={50}
+            />
+          </div>
+        </section>
+
+        <section className="settings-card">
+          <h2 className="settings-card__title">Crachá e impressão</h2>
+          <div className="form-grid">
+            <Field
+              id="settings-width"
+              label="Largura do crachá (cm)"
+              type="number"
+              inputMode="decimal"
+              min="5"
+              max="13"
+              step="0.5"
+              value={draft.badgeWidthCm}
+              onChange={(value) => onChange('badgeWidthCm', value)}
+              maxLength={4}
+              help="Entre 5 e 13 cm. A largura é aplicada na prévia, impressão e Excel."
+            />
+          </div>
+        </section>
+
+        <section className="settings-card">
+          <h2 className="settings-card__title">Planilha de dados</h2>
+          <p className="settings-card__hint">
+            Os registros são persistidos nesta planilha do Google Sheets.
+          </p>
+          {sheetUrl ? (
+            <a
+              className="settings-sheet-link"
+              href={sheetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {sheetUrl}
+            </a>
+          ) : (
+            <span className="settings-sheet-empty">Planilha ainda não vinculada.</span>
+          )}
+        </section>
+
+        <div className="settings-actions">
+          <button
+            type="button"
+            className="cds--btn cds--btn--secondary"
+            onClick={onReset}
+            disabled={saving}
+          >
+            Restaurar padrões
+          </button>
+          <button type="submit" className="cds--btn cds--btn--primary" disabled={saving}>
+            {saving ? 'Salvando…' : 'Salvar configurações'}
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
 
@@ -1049,6 +1215,10 @@ function App() {
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
   const [sheetUrl, setSheetUrl] = useState('');
+  const [view, setView] = useState('badges');
+  const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS });
+  const [settingsDraft, setSettingsDraft] = useState({ ...DEFAULT_SETTINGS });
+  const [settingsSaving, setSettingsSaving] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -1066,6 +1236,23 @@ function App() {
   const [deleting, setDeleting] = useState(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [toast, setToast] = useState(null);
+
+  function applySettings(next) {
+    const normalized = { ...DEFAULT_SETTINGS, ...(next || {}) };
+    currentSettings = normalized;
+    setSettings(normalized);
+    setSettingsDraft(normalized);
+    document.documentElement.style.setProperty('--badge-width', normalized.badgeWidthCm + 'cm');
+  }
+
+  async function loadSettings() {
+    try {
+      const stored = await gsRun('getSettings');
+      applySettings(stored);
+    } catch (error) {
+      applySettings(DEFAULT_SETTINGS);
+    }
+  }
 
   async function loadBadges(silent) {
     if (!silent) setLoading(true);
@@ -1085,6 +1272,7 @@ function App() {
 
   useEffect(() => {
     loadBadges();
+    loadSettings();
   }, []);
 
   useEffect(() => {
@@ -1120,7 +1308,16 @@ function App() {
     setEditEnd('A');
     setForm({
       ...EMPTY_BADGE,
-      channels: [{ tx: '', rx: '', polarization: '' }],
+      manufacturer: settings.manufacturer || DEFAULT_SETTINGS.manufacturer,
+      integrator: settings.integrator || DEFAULT_SETTINGS.integrator,
+      operator: settings.operator || DEFAULT_SETTINGS.operator,
+      band: settings.defaultBand || '',
+      polarization: settings.defaultPolarization || '',
+      channels: [{
+        tx: '',
+        rx: '',
+        polarization: settings.defaultPolarization || '',
+      }],
     });
     setFormErrors({});
     setFormAlert('');
@@ -1139,6 +1336,43 @@ function App() {
   function openPreview(badge) {
     setPreviewEnd('A');
     setPreview(badge);
+  }
+
+  function updateSetting(key, value) {
+    setSettingsDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSaveSettings(event) {
+    if (event) event.preventDefault();
+
+    const width = Number(settingsDraft.badgeWidthCm);
+    if (!Number.isFinite(width) || width < 5 || width > 13) {
+      setToast({
+        kind: 'error',
+        title: 'Largura inválida',
+        message: 'Informe uma largura entre 5 e 13 cm.',
+      });
+      return;
+    }
+
+    setSettingsSaving(true);
+    try {
+      const saved = await gsRun('saveSettings', settingsDraft);
+      applySettings(saved);
+      setToast({
+        kind: 'success',
+        title: 'Configurações salvas',
+        message: 'Os padrões e a largura do crachá foram atualizados.',
+      });
+    } catch (error) {
+      setToast({
+        kind: 'error',
+        title: 'Não foi possível salvar',
+        message: cleanError(error),
+      });
+    } finally {
+      setSettingsSaving(false);
+    }
   }
 
   function closeForm() {
@@ -1272,6 +1506,14 @@ function App() {
           <span>Microwave Tags</span>
         </a>
         <nav className="app-header__nav" aria-label="Links úteis">
+          <button
+            type="button"
+            className={'app-header__link app-header__button' + (view === 'settings' ? ' is-active' : '')}
+            onClick={() => setView(view === 'settings' ? 'badges' : 'settings')}
+          >
+            <Icon name={view === 'settings' ? 'back' : 'settings'} size={14} />
+            <span>{view === 'settings' ? 'Crachás' : 'Configurações'}</span>
+          </button>
           {sheetUrl ? (
             <a className="app-header__link" href={sheetUrl} target="_blank" rel="noopener noreferrer">
               <Icon name="arrowUpRight" size={14} />
@@ -1281,6 +1523,17 @@ function App() {
         </nav>
       </header>
 
+      {view === 'settings' ? (
+        <SettingsPage
+          draft={settingsDraft}
+          onChange={updateSetting}
+          onSave={handleSaveSettings}
+          onReset={() => setSettingsDraft({ ...DEFAULT_SETTINGS })}
+          saving={settingsSaving}
+          sheetUrl={sheetUrl}
+          onBack={() => setView('badges')}
+        />
+      ) : (
       <main className="page">
         <section className="page-heading">
           <div>
@@ -1472,6 +1725,7 @@ function App() {
           <span>Dados persistidos no Google Sheets</span>
         </footer>
       </main>
+      )}
 
       <Modal
         open={formOpen}

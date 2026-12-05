@@ -46,7 +46,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 25 |
+| Versão | 26 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -148,6 +148,19 @@ Cada registro representa um enlace e gera **dois crachás**:
   edição, sem precisar salvar primeiro.
 - Em telas menores, a prévia passa para cima do formulário e se adapta ao
   espaço disponível.
+
+## Configurações
+
+A página **Configurações**, acessível pelo cabeçalho, permite definir:
+
+- **Empresas padrão:** fabricante, integradora e operadora usados em novos cadastros.
+- **Padrões do enlace:** banda e polarização iniciais.
+- **Largura do crachá:** de 5 a 13 cm, aplicada na tela, impressão e Excel.
+- **Planilha de dados:** link direto para o Google Sheets em uso.
+
+As configurações são persistidas nas **Script Properties** do projeto e valem para
+todos os novos crachás. A largura também é aplicada imediatamente aos crachás
+existentes na prévia e na impressão.
 
 ## Interface
 

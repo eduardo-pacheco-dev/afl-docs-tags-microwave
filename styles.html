@@ -15,6 +15,7 @@
   --aviat-green: #7ac143;
   --afl-blue: #0f3b66;
   --vivo-purple: #660099;
+  --badge-width: 10cm;
 }
 
 * {
@@ -141,6 +142,68 @@ body {
 .app-header__link:hover {
   background: #2c2c2c;
   color: #ffffff;
+}
+
+.app-header__button {
+  appearance: none;
+  border: 0;
+  border-left: 1px solid #393939;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.app-header__link.is-active {
+  background: #2c2c2c;
+  color: #ffffff;
+}
+
+.settings-page {
+  max-width: 980px;
+}
+
+.settings-card {
+  margin-bottom: 1rem;
+  padding: 1.5rem;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+}
+
+.settings-card__title {
+  margin: 0 0 0.3rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.settings-card__hint {
+  margin: 0 0 1rem;
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+.settings-sheet-link {
+  color: #0f62fe;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.settings-sheet-link:hover {
+  text-decoration: underline;
+}
+
+.settings-sheet-empty {
+  color: var(--app-subtle);
+  font-size: 0.8125rem;
 }
 
 /* -------------------------------------------------------------------------
@@ -630,7 +693,7 @@ body {
 }
 
 .edit-preview__canvas {
-  width: 10cm;
+  width: var(--badge-width, 10cm);
   zoom: 1;
 }
 
@@ -1028,7 +1091,7 @@ body {
 }
 
 .badge-canvas {
-  width: 10cm;
+  width: var(--badge-width, 10cm);
   max-width: 100%;
   padding: 0.8rem 0.9rem 0.9rem;
   background: #ffffff;
@@ -1494,8 +1557,8 @@ body {
     position: absolute;
     top: 0;
     left: 0;
-    width: 10cm;
-    max-width: 10cm;
+    width: var(--badge-width, 10cm);
+    max-width: var(--badge-width, 10cm);
     border-color: #000000;
   }
 
