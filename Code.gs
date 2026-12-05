@@ -90,7 +90,7 @@ const REQUIRED_FIELDS = ['site'];
 function doGet() {
   return HtmlService.createTemplateFromFile('index')
     .evaluate()
-    .setTitle('Crachás · Microwave')
+    .setTitle('AFL Engenharia - Crachás · Microwave')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
