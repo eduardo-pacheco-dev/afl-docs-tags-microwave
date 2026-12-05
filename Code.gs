@@ -24,6 +24,10 @@ const DEFAULT_SETTINGS = {
   manufacturer: 'Aviat Networks',
   integrator: 'AFL Engenharia',
   operator: 'Vivo',
+  manufacturerLogo: '',
+  integratorLogo: '',
+  operatorLogo: '',
+  customLogos: { manufacturers: [], integrators: [], operators: [] },
   defaultBand: '',
   defaultPolarization: 'VERTICAL',
   badgeWidthCm: 10,
@@ -310,6 +314,28 @@ function saveSettings(input) {
   return settings;
 }
 
+function normalizeCustomLogos_(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  function pick(key) {
+    const list = Array.isArray(src[key]) ? src[key] : [];
+    const out = [];
+    for (let i = 0; i < list.length && out.length < 8; i += 1) {
+      const item = list[i] && typeof list[i] === 'object' ? list[i] : {};
+      const name = String(item.name || 'Logo personalizada').slice(0, 60);
+      const image = String(item.image || '');
+      if (image && image.indexOf('data:image/') === 0 && image.length <= 250000) {
+        out.push({ name: name, image: image });
+      }
+    }
+    return out;
+  }
+  return {
+    manufacturers: pick('manufacturers'),
+    integrators: pick('integrators'),
+    operators: pick('operators'),
+  };
+}
+
 function normalizeSettings_(input) {
   const data = input || {};
   const text = (value, fallback, maxLength) => {
@@ -325,6 +351,10 @@ function normalizeSettings_(input) {
     manufacturer: text(data.manufacturer, DEFAULT_SETTINGS.manufacturer, 120),
     integrator: text(data.integrator, DEFAULT_SETTINGS.integrator, 120),
     operator: text(data.operator, DEFAULT_SETTINGS.operator, 80),
+    manufacturerLogo: text(data.manufacturerLogo, DEFAULT_SETTINGS.manufacturerLogo, 250000),
+    integratorLogo: text(data.integratorLogo, DEFAULT_SETTINGS.integratorLogo, 250000),
+    operatorLogo: text(data.operatorLogo, DEFAULT_SETTINGS.operatorLogo, 250000),
+    customLogos: normalizeCustomLogos_(data.customLogos),
     defaultBand: text(data.defaultBand, DEFAULT_SETTINGS.defaultBand, 50),
     defaultPolarization: text(data.defaultPolarization, DEFAULT_SETTINGS.defaultPolarization, 50),
     badgeWidthCm: badgeWidthCm,

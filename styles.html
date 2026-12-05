@@ -246,6 +246,257 @@ html {
   margin-top: 1.5rem;
 }
 
+.logo-picker + .logo-picker {
+  margin-top: 1.25rem;
+}
+
+.logo-picker__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.logo-picker__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.logo-picker__hint {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--app-subtle);
+}
+
+.logo-picker__upload {
+  position: relative;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.logo-picker__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.logo-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.logo-choice {
+  position: relative;
+  min-width: 0;
+}
+
+.logo-choice__button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--app-border);
+  background: #fcfcfc;
+  color: var(--app-text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.logo-choice__button:hover {
+  border-color: #a8a8a8;
+  background: #f4f4f4;
+}
+
+.logo-choice.is-selected .logo-choice__button {
+  border-color: #0f62fe;
+  box-shadow: inset 0 0 0 1px #0f62fe;
+  background: #edf5ff;
+}
+
+.logo-choice__thumb {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  background: #ffffff;
+  border: 1px solid #e8e8e8;
+  overflow: hidden;
+}
+
+.logo-choice__image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.logo-choice__name {
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.logo-choice__remove {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  background: rgba(255,255,255,0.92);
+  color: #6f6f6f;
+  cursor: pointer;
+}
+
+.logo-choice__remove:hover {
+  border-color: #da1e28;
+  color: #da1e28;
+  background: #fff1f1;
+}
+
+.logo-picker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.logo-picker__meta {
+  font-size: 0.75rem;
+  color: var(--app-subtle);
+}
+
+.logo-picker-divider {
+  height: 1px;
+  margin: 1.25rem 0;
+  background: var(--app-border);
+}
+
+.logo-inline-pickers {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--app-border);
+}
+
+.logo-inline-pickers__title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.logo-inline-pickers__hint {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--app-subtle);
+}
+
+.logo-inline-pickers__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.logo-inline-picker {
+  min-width: 0;
+}
+
+.logo-inline-picker__label {
+  margin-bottom: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--app-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.logo-inline-picker__options {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.logo-inline-option {
+  flex: 0 0 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid var(--app-border);
+  background: #fcfcfc;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.logo-inline-option:hover {
+  border-color: #a8a8a8;
+  background: #f4f4f4;
+}
+
+.logo-inline-option.is-selected {
+  border-color: #0f62fe;
+  box-shadow: inset 0 0 0 1px #0f62fe;
+  background: #edf5ff;
+}
+
+.logo-inline-option__thumb {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #ececec;
+  padding: 0.2rem;
+}
+
+.logo-inline-option__image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-inline-option__name {
+  font-size: 0.625rem;
+  line-height: 1.2;
+  color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .logo-inline-pickers__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* -------------------------------------------------------------------------
    Layout
    ------------------------------------------------------------------------- */
@@ -1156,9 +1407,35 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1rem;
   padding-bottom: 0.9rem;
   border-bottom: 1px solid #e0e0e0;
+  min-height: 3.2rem;
+}
+
+.logo-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-slot--manufacturer {
+  justify-content: flex-start;
+}
+
+.logo-slot--operator {
+  justify-content: flex-end;
+}
+
+.logo-slot__image {
+  display: block;
+  max-width: 100%;
+  max-height: 2.8rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 .logo {

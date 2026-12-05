@@ -53,10 +53,34 @@ const BADGE_FIELDS = [
   'oc', 'chave', 'antennaHeightB', 'antennaModelB',
 ];
 
+const PREDEFINED_LOGOS = {
+  manufacturers: [
+    { name: 'Aviat Networks', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><path d="M52 52C58 28 82 10 124 4c-2 24-18 44-44 52 16-8 28-22 36-40-16 12-28 28-34 46z" fill="#7ac143"/><path d="M44 58c16-4 30-2 44 6-16 4-30 2-44-6z" fill="#4e9a2f"/><text x="88" y="48" font-family="Arial Black,Arial,sans-serif" font-size="38" font-style="italic" font-weight="700" fill="#6f8f3a">Aviat</text></svg>') },
+    { name: 'Ericsson', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="10" y="45" font-family="Arial Black,Arial,sans-serif" font-size="40" font-weight="700" fill="#002561">ERICSSON</text></svg>') },
+    { name: 'Nokia', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="28" y="46" font-family="Arial Black,Arial,sans-serif" font-size="44" font-weight="700" fill="#124191">NOKIA</text></svg>') },
+    { name: 'Huawei', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="18" y="46" font-family="Arial Black,Arial,sans-serif" font-size="42" font-weight="700" fill="#cf0a2c">HUAWEI</text></svg>') },
+    { name: 'NEC', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="58" y="48" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="700" fill="#1414a0">NEC</text></svg>') },
+    { name: 'Ceragon', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="10" y="45" font-family="Arial Black,Arial,sans-serif" font-size="38" font-weight="700" fill="#4a4a4a">Ceragon</text></svg>') },
+  ],
+  integrators: [
+    { name: 'AFL Engenharia', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><rect x="48" y="8" width="124" height="44" rx="2" fill="none" stroke="#0f3b66" stroke-width="4"/><text x="72" y="40" font-family="Arial Black,Arial,sans-serif" font-size="30" font-weight="700" fill="#0f3b66">AFL</text><text x="52" y="64" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="4" fill="#0f3b66">ENGENHARIA</text></svg>') },
+  ],
+  operators: [
+    { name: 'Vivo', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="46" y="48" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="700" fill="#660099">vivo</text><text x="150" y="30" font-family="Arial,sans-serif" font-size="28" fill="#660099">✳</text></svg>') },
+    { name: 'TIM', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="60" y="48" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="700" fill="#002776">TIM</text></svg>') },
+    { name: 'Claro', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="40" y="48" font-family="Arial Black,Arial,sans-serif" font-size="46" font-weight="700" fill="#da291c">Claro</text></svg>') },
+    { name: 'Oi', image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 70"><text x="82" y="50" font-family="Arial Black,Arial,sans-serif" font-size="52" font-weight="700" fill="#f5a800">Oi</text></svg>') },
+  ],
+};
+
 const DEFAULT_SETTINGS = {
   manufacturer: 'Aviat Networks',
   integrator: 'AFL Engenharia',
   operator: 'Vivo',
+  manufacturerLogo: PREDEFINED_LOGOS.manufacturers[0].image,
+  integratorLogo: PREDEFINED_LOGOS.integrators[0].image,
+  operatorLogo: PREDEFINED_LOGOS.operators[0].image,
+  customLogos: { manufacturers: [], integrators: [], operators: [] },
   defaultBand: '',
   defaultPolarization: 'VERTICAL',
   badgeWidthCm: 10,
@@ -82,6 +106,127 @@ function gsRun(fn, ...args) {
 function cleanError(error) {
   const message = error && error.message ? error.message : String(error || 'Erro inesperado.');
   return message.replace(/^Exception:\s*/i, '');
+}
+
+function normalizeCustomLogos(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const pick = (key) => (Array.isArray(src[key]) ? src[key] : [])
+    .map((item) => {
+      const name = item && item.name ? String(item.name).slice(0, 60) : 'Logo personalizada';
+      const image = item && item.image ? String(item.image) : '';
+      return image ? { name, image } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 8);
+  return {
+    manufacturers: pick('manufacturers'),
+    integrators: pick('integrators'),
+    operators: pick('operators'),
+  };
+}
+
+function normalizeSettings(input) {
+  const data = input && typeof input === 'object' ? input : {};
+  const text = (value, fallback, max) => {
+    const raw = value === null || value === undefined ? '' : String(value).trim();
+    return (raw || fallback || '').slice(0, max);
+  };
+  const width = Number(data.badgeWidthCm);
+  return {
+    manufacturer: text(data.manufacturer, DEFAULT_SETTINGS.manufacturer, 120),
+    integrator: text(data.integrator, DEFAULT_SETTINGS.integrator, 120),
+    operator: text(data.operator, DEFAULT_SETTINGS.operator, 80),
+    manufacturerLogo: text(data.manufacturerLogo, DEFAULT_SETTINGS.manufacturerLogo, 250000),
+    integratorLogo: text(data.integratorLogo, DEFAULT_SETTINGS.integratorLogo, 250000),
+    operatorLogo: text(data.operatorLogo, DEFAULT_SETTINGS.operatorLogo, 250000),
+    customLogos: normalizeCustomLogos(data.customLogos),
+    defaultBand: text(data.defaultBand, DEFAULT_SETTINGS.defaultBand, 50),
+    defaultPolarization: text(data.defaultPolarization, DEFAULT_SETTINGS.defaultPolarization, 50),
+    badgeWidthCm: Number.isFinite(width) && width >= 5 && width <= 13 ? Math.round(width * 10) / 10 : 10,
+  };
+}
+
+function readImageAsDataUrl(file, maxSize) {
+  const limit = maxSize || 900;
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('Nenhum arquivo selecionado.'));
+      return;
+    }
+    if (!/^image\//.test(file.type || '')) {
+      reject(new Error('Selecione um arquivo de imagem.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Imagem inválida.'));
+      img.onload = () => {
+        const ratio = Math.min(1, limit / Math.max(img.width, img.height, 1));
+        const width = Math.max(1, Math.round(img.width * ratio));
+        const height = Math.max(1, Math.round(img.height * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        let dataUrl = canvas.toDataURL('image/png');
+        // fallback to jpeg if png is huge
+        if (dataUrl.length > 180000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        }
+        resolve(dataUrl);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function logoOptionsFor(category, settings) {
+  const predefined = PREDEFINED_LOGOS[category] || [];
+  const custom = (settings && settings.customLogos && settings.customLogos[category]) || [];
+  return predefined.concat(custom);
+}
+
+const LOGO_STORAGE_KEY = 'microwave.badge.logos.v1';
+
+function loadLocalLogoSettings() {
+  try {
+    const raw = window.localStorage.getItem(LOGO_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveLocalLogoSettings(settings) {
+  try {
+    const payload = {
+      manufacturerLogo: settings.manufacturerLogo || '',
+      integratorLogo: settings.integratorLogo || '',
+      operatorLogo: settings.operatorLogo || '',
+      customLogos: normalizeCustomLogos(settings.customLogos),
+    };
+    window.localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    // ignore quota/storage errors; selection will still work in-memory
+  }
+}
+
+function mergeSettingsWithLocalLogos(settings) {
+  const local = loadLocalLogoSettings();
+  if (!local) return settings;
+  return normalizeSettings({
+    ...settings,
+    manufacturerLogo: local.manufacturerLogo || settings.manufacturerLogo || '',
+    integratorLogo: local.integratorLogo || settings.integratorLogo || '',
+    operatorLogo: local.operatorLogo || settings.operatorLogo || '',
+    customLogos: local.customLogos || settings.customLogos,
+  });
 }
 
 function formatDateTime(iso) {
@@ -681,54 +826,76 @@ function Modal({ open, title, label, onClose, children, footer, className = '' }
 // Crachá
 // ---------------------------------------------------------------------------
 
-function BrandLogos() {
+function LogoSlot({ image, name, fallback, className }) {
   return (
-    <div className="badge-logos">
-      <div className="logo logo-aviat">
-        <svg className="aviat-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M8 30C10 18 18 8 33 5c-1 12-9 22-22 26 8-4 14-11 18-20-8 6-14 14-17 23z" fill="#7ac143" />
-          <path d="M4 33c8-2 15-1 22 3-8 2-15 1-22-3z" fill="#4e9a2f" />
-        </svg>
-        <span className="aviat-word">Aviat</span>
-      </div>
-
-      <div className="logo logo-afl">
-        <b>AFL</b>
-        <small>ENGENHARIA</small>
-      </div>
-
-      <div className="logo logo-vivo">
-        <span>vivo</span>
-        <span className="vivo-star">✳</span>
-      </div>
+    <div className={'logo-slot ' + (className || '')}>
+      {image ? (
+        <img src={image} alt={name || 'Logo'} className="logo-slot__image" />
+      ) : (
+        fallback
+      )}
     </div>
   );
 }
 
-function BadgePreview({ badge, id }) {
+function BrandLogos({ settings }) {
+  const cfg = settings || currentSettings || DEFAULT_SETTINGS;
+  return (
+    <div className="badge-logos">
+      <LogoSlot
+        className="logo-slot--manufacturer"
+        image={cfg.manufacturerLogo}
+        name={cfg.manufacturer || 'Fabricante'}
+        fallback={(
+          <div className="logo logo-aviat">
+            <svg className="aviat-mark" viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M8 30C10 18 18 8 33 5c-1 12-9 22-22 26 8-4 14-11 18-20-8 6-14 14-17 23z" fill="#7ac143" />
+              <path d="M4 33c8-2 15-1 22 3-8 2-15 1-22-3z" fill="#4e9a2f" />
+            </svg>
+            <span className="aviat-word">Aviat</span>
+          </div>
+        )}
+      />
+
+      <LogoSlot
+        className="logo-slot--integrator"
+        image={cfg.integratorLogo}
+        name={cfg.integrator || 'Integradora'}
+        fallback={(
+          <div className="logo logo-afl">
+            <b>AFL</b>
+            <small>ENGENHARIA</small>
+          </div>
+        )}
+      />
+
+      <LogoSlot
+        className="logo-slot--operator"
+        image={cfg.operatorLogo}
+        name={cfg.operator || 'Operadora'}
+        fallback={(
+          <div className="logo logo-vivo">
+            <span>vivo</span>
+            <span className="vivo-star">✳</span>
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+function BadgePreview({ badge, id, settings }) {
   const value = (key) => badge[key] || '';
   const channels = Array.isArray(badge.channels) && badge.channels.length
     ? badge.channels
     : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
+  const logoSettings = settings || currentSettings;
 
   return (
     <div className="badge-canvas badge-canvas--technical" id={id || 'badge-print'}>
-      <BrandLogos />
+      <BrandLogos settings={logoSettings} />
 
-      <div className="badge-companies">
-        <span>
-          <span className="company-label">Fabricante</span>
-          {value('manufacturer') || '—'}
-        </span>
-        <span>
-          <span className="company-label">Prestadora / Integradora</span>
-          {value('integrator') || '—'}
-        </span>
-        <span>
-          <span className="company-label">Operadora</span>
-          {value('operator') || '—'}
-        </span>
-      </div>
+
 
       <table className="badge-tech">
         <colgroup>
@@ -844,7 +1011,7 @@ function BadgePreview({ badge, id }) {
 
       <div className="badge-footer">
         <span>{value('integrator')}</span>
-        <span>{badge.endLabel ? badge.endLabel + ' · ' : ''}{value('manufacturer')}</span>
+        <span>{badge.endLabel ? badge.endLabel + ' · ' : ''}{value('site') || 'Estação'}</span>
       </div>
     </div>
   );
@@ -1075,7 +1242,113 @@ function RowActions({ badge, onView, onEdit, onExport, onDelete }) {
 // Configurações
 // ---------------------------------------------------------------------------
 
-function SettingsPage({ draft, onChange, onSave, onReset, saving, onBack }) {
+function LogoInlinePicker({ label, category, nameKey, logoKey, settings, onSelect }) {
+  const options = logoOptionsFor(category, settings);
+  const selected = settings[logoKey] || '';
+  return (
+    <div className="logo-inline-picker">
+      <div className="logo-inline-picker__label">{label}</div>
+      <div className="logo-inline-picker__options">
+        {options.map((option, index) => {
+          const isSelected = selected === option.image;
+          return (
+            <button
+              key={category + '-inline-' + index}
+              type="button"
+              className={'logo-inline-option' + (isSelected ? ' is-selected' : '')}
+              onClick={() => onSelect(logoKey, option.image, nameKey, option.name)}
+              aria-pressed={isSelected}
+              title={option.name}
+            >
+              <span className="logo-inline-option__thumb">
+                <img src={option.image} alt={option.name} className="logo-inline-option__image" />
+              </span>
+              <span className="logo-inline-option__name">{option.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function LogoPicker({ title, hint, category, nameKey, logoKey, draft, onChange, onUpload, onRemoveCustom }) {
+  const options = logoOptionsFor(category, draft);
+  const selected = draft[logoKey] || '';
+  return (
+    <div className="logo-picker">
+      <div className="logo-picker__head">
+        <div>
+          <p className="logo-picker__title">{title}</p>
+          {hint ? <p className="logo-picker__hint">{hint}</p> : null}
+        </div>
+        <label className="cds--btn cds--btn--tertiary cds--btn--sm logo-picker__upload">
+          <input
+            type="file"
+            accept="image/*"
+            className="logo-picker__file"
+            onChange={(event) => {
+              const file = event.target.files && event.target.files[0];
+              if (file) onUpload(category, nameKey, logoKey, file);
+              event.target.value = '';
+            }}
+          />
+          <Icon name="add" size={16} />
+          <span>Adicionar imagem</span>
+        </label>
+      </div>
+
+      <div className="logo-picker__grid" role="radiogroup" aria-label={title}>
+        {options.map((option, index) => {
+          const isSelected = selected === option.image;
+          const isCustom = index >= (PREDEFINED_LOGOS[category] || []).length;
+          return (
+            <div key={category + '-' + index + '-' + option.name} className={'logo-choice' + (isSelected ? ' is-selected' : '')}>
+              <button
+                type="button"
+                className="logo-choice__button"
+                onClick={() => {
+                  onChange(logoKey, option.image);
+                  if (option.name && !String(draft[nameKey] || '').trim()) onChange(nameKey, option.name);
+                }}
+                aria-pressed={isSelected}
+                aria-label={'Selecionar logo ' + option.name}
+                title={option.name}
+              >
+                <span className="logo-choice__thumb">
+                  <img src={option.image} alt={option.name} className="logo-choice__image" />
+                </span>
+                <span className="logo-choice__name">{option.name}</span>
+              </button>
+              {isCustom ? (
+                <button
+                  type="button"
+                  className="logo-choice__remove"
+                  aria-label={'Remover logo ' + option.name}
+                  title="Remover"
+                  onClick={() => onRemoveCustom(category, option.image, logoKey)}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="logo-picker__footer">
+        <span className="logo-picker__meta">{options.length} opção(ões) disponível(is)</span>
+        {selected ? (
+          <button type="button" className="cds--btn cds--btn--ghost cds--btn--sm" onClick={() => onChange(logoKey, '')}>
+            Remover seleção
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SettingsPage({ draft, onChange, onSave, onReset, saving, onBack, onUploadLogo, onRemoveCustomLogo }) {
   return (
     <main className="page settings-page">
       <section className="page-heading">
@@ -1122,6 +1395,53 @@ function SettingsPage({ draft, onChange, onSave, onReset, saving, onBack }) {
               maxLength={80}
             />
           </div>
+        </section>
+
+        <section className="settings-card">
+          <h2 className="settings-card__title">Logos do crachá</h2>
+          <p className="settings-card__hint">
+            Escolha uma logo pré-definida ou adicione uma imagem. A logo selecionada aparece no topo do crachá, na prévia e na impressão.
+          </p>
+
+          <LogoPicker
+            title="Fabricantes disponíveis"
+            hint="Logo exibida na primeira posição do crachá."
+            category="manufacturers"
+            nameKey="manufacturer"
+            logoKey="manufacturerLogo"
+            draft={draft}
+            onChange={onChange}
+            onUpload={onUploadLogo}
+            onRemoveCustom={onRemoveCustomLogo}
+          />
+
+          <div className="logo-picker-divider" role="separator" />
+
+          <LogoPicker
+            title="Integradoras disponíveis"
+            hint="Logo exibida na posição central do crachá."
+            category="integrators"
+            nameKey="integrator"
+            logoKey="integratorLogo"
+            draft={draft}
+            onChange={onChange}
+            onUpload={onUploadLogo}
+            onRemoveCustom={onRemoveCustomLogo}
+          />
+
+          <div className="logo-picker-divider" role="separator" />
+
+          <LogoPicker
+            title="Operadoras disponíveis"
+            hint="Logo exibida na última posição do crachá."
+            category="operators"
+            nameKey="operator"
+            logoKey="operatorLogo"
+            draft={draft}
+            onChange={onChange}
+            onUpload={onUploadLogo}
+            onRemoveCustom={onRemoveCustomLogo}
+          />
         </section>
 
         <section className="settings-card">
@@ -1207,6 +1527,11 @@ function App() {
     ...EMPTY_BADGE,
     channels: [{ tx: '', rx: '', polarization: '' }],
   }));
+  const [formLogos, setFormLogos] = useState(() => ({
+    manufacturerLogo: DEFAULT_SETTINGS.manufacturerLogo,
+    integratorLogo: DEFAULT_SETTINGS.integratorLogo,
+    operatorLogo: DEFAULT_SETTINGS.operatorLogo,
+  }));
   const [formErrors, setFormErrors] = useState({});
   const [formAlert, setFormAlert] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1219,7 +1544,7 @@ function App() {
   const [toast, setToast] = useState(null);
 
   function applySettings(next) {
-    const normalized = { ...DEFAULT_SETTINGS, ...(next || {}) };
+    const normalized = normalizeSettings(next);
     currentSettings = normalized;
     setSettings(normalized);
     setSettingsDraft(normalized);
@@ -1229,9 +1554,9 @@ function App() {
   async function loadSettings() {
     try {
       const stored = await gsRun('getSettings');
-      applySettings(stored);
+      applySettings(mergeSettingsWithLocalLogos(stored));
     } catch (error) {
-      applySettings(DEFAULT_SETTINGS);
+      applySettings(mergeSettingsWithLocalLogos(DEFAULT_SETTINGS));
     }
   }
 
@@ -1297,6 +1622,11 @@ function App() {
         polarization: settings.defaultPolarization || '',
       }],
     });
+    setFormLogos({
+      manufacturerLogo: settings.manufacturerLogo || DEFAULT_SETTINGS.manufacturerLogo,
+      integratorLogo: settings.integratorLogo || DEFAULT_SETTINGS.integratorLogo,
+      operatorLogo: settings.operatorLogo || DEFAULT_SETTINGS.operatorLogo,
+    });
     setFormErrors({});
     setFormAlert('');
     setFormOpen(true);
@@ -1306,6 +1636,11 @@ function App() {
     setEditing(badge);
     setEditEnd('A');
     setForm(toFormValues(badge));
+    setFormLogos({
+      manufacturerLogo: settings.manufacturerLogo || DEFAULT_SETTINGS.manufacturerLogo,
+      integratorLogo: settings.integratorLogo || DEFAULT_SETTINGS.integratorLogo,
+      operatorLogo: settings.operatorLogo || DEFAULT_SETTINGS.operatorLogo,
+    });
     setFormErrors({});
     setFormAlert('');
     setFormOpen(true);
@@ -1319,6 +1654,27 @@ function App() {
   function updateSetting(key, value) {
     setSettingsDraft((current) => ({ ...current, [key]: value }));
   }
+
+  function selectFormLogo(logoKey, image, nameKey, name) {
+    setFormLogos((current) => ({ ...current, [logoKey]: image }));
+    if (nameKey && name) {
+      setField(nameKey, name);
+    }
+    // Aplica a seleção globalmente para o crachá/preview/impressão.
+    const next = normalizeSettings({ ...currentSettings, [logoKey]: image });
+    if (nameKey && name && !String(next[nameKey] || '').trim()) next[nameKey] = name;
+    currentSettings = next;
+    setSettings(next);
+    setSettingsDraft((current) => ({ ...current, [logoKey]: image, ...(nameKey && name && !String(current[nameKey] || '').trim() ? { [nameKey]: name } : {}) }));
+    saveLocalLogoSettings(next);
+  }
+
+  const formLogoSettings = useMemo(() => normalizeSettings({
+    ...settings,
+    manufacturerLogo: formLogos.manufacturerLogo || settings.manufacturerLogo || '',
+    integratorLogo: formLogos.integratorLogo || settings.integratorLogo || '',
+    operatorLogo: formLogos.operatorLogo || settings.operatorLogo || '',
+  }), [settings, formLogos]);
 
   async function handleSaveSettings(event) {
     if (event) event.preventDefault();
@@ -1335,12 +1691,44 @@ function App() {
 
     setSettingsSaving(true);
     try {
-      const saved = await gsRun('saveSettings', settingsDraft);
-      applySettings(saved);
+      const payload = normalizeSettings({
+        ...settingsDraft,
+        badgeWidthCm: Math.round(width * 10) / 10,
+      });
+
+      // Logos (principalmente imagens enviadas) podem exceder o limite do
+      // PropertiesService. Persistimos logos localmente e salvamos no backend
+      // apenas as configurações textuais/numéricas.
+      const backendPayload = {
+        manufacturer: payload.manufacturer,
+        integrator: payload.integrator,
+        operator: payload.operator,
+        defaultBand: payload.defaultBand,
+        defaultPolarization: payload.defaultPolarization,
+        badgeWidthCm: payload.badgeWidthCm,
+      };
+
+      let savedBase = backendPayload;
+      try {
+        savedBase = await gsRun('saveSettings', backendPayload);
+      } catch (error) {
+        // Mantém funcionamento offline/local mesmo sem backend.
+        savedBase = backendPayload;
+      }
+
+      const merged = normalizeSettings({
+        ...savedBase,
+        manufacturerLogo: payload.manufacturerLogo,
+        integratorLogo: payload.integratorLogo,
+        operatorLogo: payload.operatorLogo,
+        customLogos: payload.customLogos,
+      });
+      saveLocalLogoSettings(merged);
+      applySettings(merged);
       setToast({
         kind: 'success',
         title: 'Configurações salvas',
-        message: 'Os padrões e a largura do crachá foram atualizados.',
+        message: 'Os padrões, logos e a largura do crachá foram atualizados.',
       });
     } catch (error) {
       setToast({
@@ -1351,6 +1739,38 @@ function App() {
     } finally {
       setSettingsSaving(false);
     }
+  }
+
+  async function handleUploadLogo(category, nameKey, logoKey, file) {
+    try {
+      const image = await readImageAsDataUrl(file, 900);
+      const baseName = String(file.name || 'Logo').replace(/\.[^.]+$/, '').trim() || 'Logo personalizada';
+      setSettingsDraft((current) => {
+        const next = normalizeSettings(current);
+        const custom = normalizeCustomLogos(next.customLogos);
+        const list = custom[category] || [];
+        const withoutDup = list.filter((item) => item.image !== image);
+        custom[category] = withoutDup.concat([{ name: baseName.slice(0, 60), image }]).slice(-8);
+        next.customLogos = custom;
+        next[logoKey] = image;
+        if (!String(next[nameKey] || '').trim()) next[nameKey] = baseName.slice(0, 60);
+        return next;
+      });
+      setToast({ kind: 'success', title: 'Logo adicionada', message: 'Imagem carregada. Clique em “Salvar configurações” para aplicar.' });
+    } catch (error) {
+      setToast({ kind: 'error', title: 'Não foi possível carregar a imagem', message: cleanError(error) });
+    }
+  }
+
+  function handleRemoveCustomLogo(category, image, logoKey) {
+    setSettingsDraft((current) => {
+      const next = normalizeSettings(current);
+      const custom = normalizeCustomLogos(next.customLogos);
+      custom[category] = (custom[category] || []).filter((item) => item.image !== image);
+      next.customLogos = custom;
+      if (next[logoKey] === image) next[logoKey] = '';
+      return next;
+    });
   }
 
   function closeForm() {
@@ -1500,9 +1920,11 @@ function App() {
           draft={settingsDraft}
           onChange={updateSetting}
           onSave={handleSaveSettings}
-          onReset={() => setSettingsDraft({ ...DEFAULT_SETTINGS })}
+          onReset={() => setSettingsDraft(normalizeSettings(DEFAULT_SETTINGS))}
           saving={settingsSaving}
           onBack={() => setView('badges')}
+          onUploadLogo={handleUploadLogo}
+          onRemoveCustomLogo={handleRemoveCustomLogo}
         />
       ) : (
       <main className="page">
@@ -1767,6 +2189,37 @@ function App() {
                 placeholder="Ex.: AFL Engenharia"
                 maxLength={200}
               />
+            </div>
+
+            <div className="logo-inline-pickers">
+              <p className="logo-inline-pickers__title">Logos do crachá</p>
+              <p className="logo-inline-pickers__hint">Selecione a logo de cada empresa para este crachá. Para adicionar novas imagens, use a página de Configurações.</p>
+              <div className="logo-inline-pickers__grid">
+                <LogoInlinePicker
+                  label="Fabricante"
+                  category="manufacturers"
+                  nameKey="manufacturer"
+                  logoKey="manufacturerLogo"
+                  settings={formLogoSettings}
+                  onSelect={selectFormLogo}
+                />
+                <LogoInlinePicker
+                  label="Integradora"
+                  category="integrators"
+                  nameKey="integrator"
+                  logoKey="integratorLogo"
+                  settings={formLogoSettings}
+                  onSelect={selectFormLogo}
+                />
+                <LogoInlinePicker
+                  label="Operadora"
+                  category="operators"
+                  nameKey="operator"
+                  logoKey="operatorLogo"
+                  settings={formLogoSettings}
+                  onSelect={selectFormLogo}
+                />
+              </div>
             </div>
           </section>
 
@@ -2170,7 +2623,7 @@ function App() {
             </div>
             <div className="edit-preview__stage">
               <div className="edit-preview__canvas">
-                <BadgePreview badge={editBadge} id="badge-live-preview" />
+                <BadgePreview badge={editBadge} id="badge-live-preview" settings={formLogoSettings} />
               </div>
             </div>
             <p className="edit-preview__hint">
@@ -2246,11 +2699,11 @@ function App() {
               </div>
             </div>
             <div className="badge-stage">
-              <BadgePreview badge={previewBadge} id="badge-print" />
+              <BadgePreview badge={previewBadge} id="badge-print" settings={settings} />
             </div>
             <div className="print-pair" aria-hidden="true">
-              {previewBadgeA ? <BadgePreview badge={previewBadgeA} id="badge-print-a" /> : null}
-              {previewBadgeB ? <BadgePreview badge={previewBadgeB} id="badge-print-b" /> : null}
+              {previewBadgeA ? <BadgePreview badge={previewBadgeA} id="badge-print-a" settings={settings} /> : null}
+              {previewBadgeB ? <BadgePreview badge={previewBadgeB} id="badge-print-b" settings={settings} /> : null}
             </div>
           </React.Fragment>
         ) : null}
