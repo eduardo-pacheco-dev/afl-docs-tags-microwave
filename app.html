@@ -1075,7 +1075,7 @@ function RowActions({ badge, onView, onEdit, onExport, onDelete }) {
 // Configurações
 // ---------------------------------------------------------------------------
 
-function SettingsPage({ draft, onChange, onSave, onReset, saving, sheetUrl, onBack }) {
+function SettingsPage({ draft, onChange, onSave, onReset, saving, onBack }) {
   return (
     <main className="page settings-page">
       <section className="page-heading">
@@ -1168,25 +1168,6 @@ function SettingsPage({ draft, onChange, onSave, onReset, saving, sheetUrl, onBa
           </div>
         </section>
 
-        <section className="settings-card">
-          <h2 className="settings-card__title">Planilha de dados</h2>
-          <p className="settings-card__hint">
-            Os registros são persistidos nesta planilha do Google Sheets.
-          </p>
-          {sheetUrl ? (
-            <a
-              className="settings-sheet-link"
-              href={sheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {sheetUrl}
-            </a>
-          ) : (
-            <span className="settings-sheet-empty">Planilha ainda não vinculada.</span>
-          )}
-        </section>
-
         <div className="settings-actions">
           <button
             type="button"
@@ -1214,7 +1195,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
-  const [sheetUrl, setSheetUrl] = useState('');
+
   const [view, setView] = useState('badges');
   const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS });
   const [settingsDraft, setSettingsDraft] = useState({ ...DEFAULT_SETTINGS });
@@ -1260,9 +1241,6 @@ function App() {
     try {
       const rows = await gsRun('listBadges');
       setBadges(Array.isArray(rows) ? rows : []);
-      gsRun('getAppInfo')
-        .then((info) => setSheetUrl(info && info.spreadsheetUrl ? info.spreadsheetUrl : ''))
-        .catch(() => {});
     } catch (error) {
       setLoadError(cleanError(error));
     } finally {
@@ -1514,12 +1492,6 @@ function App() {
             <Icon name={view === 'settings' ? 'back' : 'settings'} size={14} />
             <span>{view === 'settings' ? 'Crachás' : 'Configurações'}</span>
           </button>
-          {sheetUrl ? (
-            <a className="app-header__link" href={sheetUrl} target="_blank" rel="noopener noreferrer">
-              <Icon name="arrowUpRight" size={14} />
-              <span>Google Sheets</span>
-            </a>
-          ) : null}
         </nav>
       </header>
 
@@ -1530,7 +1502,6 @@ function App() {
           onSave={handleSaveSettings}
           onReset={() => setSettingsDraft({ ...DEFAULT_SETTINGS })}
           saving={settingsSaving}
-          sheetUrl={sheetUrl}
           onBack={() => setView('badges')}
         />
       ) : (
@@ -1541,7 +1512,7 @@ function App() {
             <h1>Crachás de identificação</h1>
             <p className="page-description">
               Cadastre, edite e imprima as tags dos enlaces de microwave. Os dados são
-              persistidos automaticamente em uma planilha do Google Sheets.
+              persistidos automaticamente.
             </p>
           </div>
           <AppButton kind="primary" icon="add" onClick={openCreate}>Novo crachá</AppButton>
@@ -1560,13 +1531,7 @@ function App() {
             <span className="metric__label">Última atualização</span>
             <span className="metric__value metric__value--small">
               {lastUpdate ? formatDateTime(lastUpdate) : '—'}
-              {sheetUrl ? (
-                <a className="metric__hint" href={sheetUrl} target="_blank" rel="noopener noreferrer">
-                  Abrir planilha
-                </a>
-              ) : (
-                <span className="metric__hint">Persistência no Google Sheets</span>
-              )}
+              <span className="metric__hint">Dados salvos na planilha</span>
             </span>
           </div>
         </section>
@@ -1704,7 +1669,7 @@ function App() {
               <h3>Nenhum crachá cadastrado</h3>
               <p>
                 Crie o primeiro crachá para identificar os equipamentos de microwave
-                do site. Os registros ficam salvos no Google Sheets.
+                do site.
               </p>
               <AppButton kind="primary" icon="add" onClick={openCreate}>Criar primeiro crachá</AppButton>
             </div>
@@ -1722,7 +1687,7 @@ function App() {
 
         <footer className="page-footer">
           <span>Microwave Tags · Carbon Design System · IBM Plex</span>
-          <span>Dados persistidos no Google Sheets</span>
+          <span>Dados persistidos automaticamente</span>
         </footer>
       </main>
       )}
@@ -2324,7 +2289,7 @@ function App() {
           <div>
             <p>
               O crachá <strong>{deleting ? deleting.site : ''}</strong> será removido
-              permanentemente da planilha do Google Sheets.
+              permanentemente.
             </p>
             <p>Essa ação não poderá ser desfeita.</p>
           </div>
