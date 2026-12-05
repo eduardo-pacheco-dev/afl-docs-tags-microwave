@@ -88,7 +88,6 @@ html {
   scrollbar-width: thin;
   scrollbar-color: #a8a8a8 transparent;
   scroll-behavior: smooth;
-  scrollbar-gutter: stable;
 }
 
 * {
@@ -898,8 +897,81 @@ html {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
+}
+
+.table-sort-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.table-sort-btn:hover .cds--table-header-label,
+.table-sort-btn.is-active .cds--table-header-label {
+  color: var(--app-text);
+}
+
+.table-sort-indicator {
+  flex: 0 0 auto;
+  font-size: 0.6875rem;
+  color: var(--app-subtle);
+  line-height: 1;
+}
+
+.table-sort-btn.is-active .table-sort-indicator {
+  color: #0f62fe;
+}
+
+.table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--app-border);
+  background: #fcfcfc;
+  flex-wrap: wrap;
+}
+
+.table-pagination__left,
+.table-pagination__right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.table-pagination__label,
+.table-pagination__range,
+.table-pagination__page {
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.table-pagination__select {
+  width: auto;
+  min-width: 4.5rem;
+  height: 2rem;
+  padding: 0 2rem 0 0.5rem;
+}
+
+@media (max-width: 800px) {
+  .table-pagination {
+    align-items: flex-start;
+  }
+  .table-pagination__right {
+    width: 100%;
+  }
 }
 
 .table-card .cds--data-table {
@@ -912,6 +984,11 @@ html {
 
 .table-card .cds--data-table td {
   vertical-align: middle;
+}
+
+.table-card .cds--data-table th:first-child,
+.table-card .cds--data-table td:first-child {
+  padding-left: 1rem;
 }
 
 .cell-stack {
@@ -1042,7 +1119,6 @@ html {
 .cds--modal-content {
   padding-bottom: 1.5rem;
   overflow-y: auto;
-  scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 
@@ -1101,7 +1177,6 @@ html {
   background: #e8e8e8;
   border: 1px solid var(--app-border);
   overscroll-behavior: contain;
-  scrollbar-gutter: stable both-edges;
 }
 
 .edit-preview__canvas {

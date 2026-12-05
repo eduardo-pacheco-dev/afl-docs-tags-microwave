@@ -279,6 +279,34 @@ function getLatestBadges(list) {
   });
 }
 
+function compareBadges(a, b, key) {
+  const text = (value) => String(value || '').trim();
+  const lower = (value) => text(value).toLowerCase();
+  const byText = (left, right) => lower(left).localeCompare(lower(right), 'pt-BR', { numeric: true, sensitivity: 'base' });
+
+  switch (key) {
+    case 'aflCode':
+      return byText(a.aflCode, b.aflCode);
+    case 'site': {
+      const site = byText(a.site, b.site);
+      if (site !== 0) return site;
+      return byText(a.equipment, b.equipment);
+    }
+    case 'manufacturer':
+      return byText(a.manufacturer, b.manufacturer);
+    case 'operator':
+      return byText(a.operator, b.operator);
+    case 'band':
+      return byText(a.band, b.band);
+    case 'revision':
+      return revisionToIndex(a.revision) - revisionToIndex(b.revision);
+    case 'updatedAt':
+      return badgeTimestamp(a) - badgeTimestamp(b);
+    default:
+      return 0;
+  }
+}
+
 const LOGO_STORAGE_KEY = 'microwave.badge.logos.v1';
 
 function loadLocalLogoSettings() {
@@ -1814,6 +1842,11 @@ function App() {
   const [settingsDraft, setSettingsDraft] = useState({ ...DEFAULT_SETTINGS });
   const [settingsSaving, setSettingsSaving] = useState(false);
 
+  const [sortKey, setSortKey] = useState('updatedAt');
+  const [sortDir, setSortDir] = useState('desc');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(() => ({
@@ -1893,6 +1926,32 @@ function App() {
     );
   }, [latestBadges, query]);
 
+  const sortedBadges = useMemo(() => {
+    const list = filteredBadges.slice();
+    list.sort((a, b) => {
+      const cmp = compareBadges(a, b, sortKey);
+      if (cmp !== 0) return sortDir === 'asc' ? cmp : -cmp;
+      // desempate estável e útil
+      const bySite = String(a.site || '').localeCompare(String(b.site || ''), 'pt-BR', { sensitivity: 'base' });
+      if (bySite !== 0) return bySite;
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+    return list;
+  }, [filteredBadges, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedBadges.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pagedBadges = sortedBadges.slice(pageStart, pageStart + pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, sortKey, sortDir, pageSize]);
+
+  useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [page, currentPage]);
+
   const sitesCount = useMemo(
     () => new Set(latestBadges.map((badge) => (badge.site || '').trim()).filter(Boolean)).size,
     [latestBadges]
@@ -1953,6 +2012,16 @@ function App() {
     setDetailsBadge(badge);
     setDetailsEnd('A');
     setView('details');
+  }
+
+  function toggleSort(key) {
+    if (sortKey === key) {
+      setSortDir((current) => (current === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir(key === 'updatedAt' || key === 'revision' ? 'desc' : 'asc');
+    }
+    setPage(1);
   }
 
   function updateSetting(key, value) {
@@ -2199,7 +2268,7 @@ function App() {
     }
   }
 
-  const totalLabel = loading ? '…' : badges.length;
+  const totalLabel = loading ? '…' : latestBadges.length;
   const sitesLabel = loading ? '…' : sitesCount;
   const editBadge = buildEndBadge(form, editEnd);
   const previewBadge = preview ? buildEndBadge(preview, previewEnd) : null;
@@ -2334,7 +2403,7 @@ function App() {
               </div>
             </div>
             <div className="toolbar-side">
-              <span className="result-count">{filteredBadges.length} de {latestBadges.length} registros</span>
+              <span className="result-count">{sortedBadges.length} de {latestBadges.length} registros</span>
               <AppButton kind="ghost" icon="refresh" onClick={() => loadBadges()} disabled={loading}>
                 Atualizar
               </AppButton>
@@ -2345,12 +2414,32 @@ function App() {
             <table className="cds--data-table cds--data-table--zebra">
               <thead>
                 <tr>
-                  <th scope="col"><span className="cds--table-header-label">AFL Code</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Site / Equipamento</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Fabricante</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Operadora</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Banda</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Revisão</span></th>
+                  {[
+                    { key: 'aflCode', label: 'AFL Code' },
+                    { key: 'site', label: 'Site / Equipamento' },
+                    { key: 'manufacturer', label: 'Fabricante' },
+                    { key: 'operator', label: 'Operadora' },
+                    { key: 'band', label: 'Banda' },
+                    { key: 'revision', label: 'Revisão' },
+                  ].map((col) => {
+                    const active = sortKey === col.key;
+                    const ariaSort = active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+                    return (
+                      <th key={col.key} scope="col" aria-sort={ariaSort}>
+                        <button
+                          type="button"
+                          className={'table-sort-btn' + (active ? ' is-active' : '')}
+                          onClick={() => toggleSort(col.key)}
+                          title={'Ordenar por ' + col.label}
+                        >
+                          <span className="cds--table-header-label">{col.label}</span>
+                          <span className="table-sort-indicator" aria-hidden="true">
+                            {active ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}
+                          </span>
+                        </button>
+                      </th>
+                    );
+                  })}
                   <th scope="col" style={{ textAlign: 'right' }}>
                     <span className="cds--table-header-label">Ações</span>
                   </th>
@@ -2367,7 +2456,7 @@ function App() {
                   ))
                 ) : null}
 
-                {!loading && filteredBadges.map((badge) => (
+                {!loading && pagedBadges.map((badge) => (
                   <tr key={badge.id}>
                     <td>
                       <span className="mono">{badge.aflCode || '—'}</span>
@@ -2406,7 +2495,63 @@ function App() {
             </table>
           </div>
 
-          {!loading && badges.length === 0 ? (
+          {!loading && sortedBadges.length > 0 ? (
+            <div className="table-pagination" aria-label="Paginação da tabela">
+              <div className="table-pagination__left">
+                <label className="table-pagination__label" htmlFor="page-size">Itens por página</label>
+                <select
+                  id="page-size"
+                  className="cds--select-input table-pagination__select"
+                  value={pageSize}
+                  onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}
+                >
+                  {[10, 20, 50].map((size) => (
+                    <option key={size} value={size}>{size}</option>
+                  ))}
+                </select>
+                <span className="table-pagination__range">
+                  {sortedBadges.length === 0 ? '0' : (pageStart + 1) + '–' + Math.min(pageStart + pageSize, sortedBadges.length)} de {sortedBadges.length}
+                </span>
+              </div>
+              <div className="table-pagination__right">
+                <button
+                  type="button"
+                  className="cds--btn cds--btn--ghost cds--btn--sm"
+                  onClick={() => setPage(1)}
+                  disabled={currentPage <= 1}
+                >
+                  Primeira
+                </button>
+                <button
+                  type="button"
+                  className="cds--btn cds--btn--ghost cds--btn--sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                >
+                  Anterior
+                </button>
+                <span className="table-pagination__page">Página {currentPage} de {totalPages}</span>
+                <button
+                  type="button"
+                  className="cds--btn cds--btn--ghost cds--btn--sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                >
+                  Próxima
+                </button>
+                <button
+                  type="button"
+                  className="cds--btn cds--btn--ghost cds--btn--sm"
+                  onClick={() => setPage(totalPages)}
+                  disabled={currentPage >= totalPages}
+                >
+                  Última
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {!loading && latestBadges.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="broadcast" size={56} /></div>
               <h3>Nenhum crachá cadastrado</h3>
@@ -2418,19 +2563,18 @@ function App() {
             </div>
           ) : null}
 
-          {!loading && badges.length > 0 && filteredBadges.length === 0 ? (
+          {!loading && badges.length > 0 && sortedBadges.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="search" size={48} /></div>
               <h3>Nenhum resultado para “{query}”</h3>
-              <p>Tente buscar por site, OC, chave, IP ou operadora.</p>
+              <p>Tente buscar por AFL code, site, equipamento, fabricante, operadora ou banda.</p>
               <AppButton kind="tertiary" onClick={() => setQuery('')}>Limpar busca</AppButton>
             </div>
           ) : null}
         </section>
 
         <footer className="page-footer">
-          <span>Microwave Tags · Carbon Design System · IBM Plex</span>
-          <span>Dados persistidos automaticamente</span>
+          <span>Microwave Tags</span>
         </footer>
       </main>
       )}
