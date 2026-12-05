@@ -75,6 +75,8 @@ const FIELDS = [
   { key: 'band', label: 'Banda', width: 120 },
   { key: 'oc', label: 'OC', width: 140 },
   { key: 'chave', label: 'CHAVE', width: 140 },
+  { key: 'aflCode', label: 'AFL Code', width: 160 },
+  { key: 'revision', label: 'Revisão', width: 100 },
   { key: 'antennaHeightB', label: 'Altura da Antena B', width: 150 },
   { key: 'antennaModelB', label: 'Modelo da Antena B', width: 210 },
 ];
@@ -503,6 +505,8 @@ function normalizeBadge_(input) {
     band: short(data.band),
     oc: short(data.oc),
     chave: short(data.chave),
+    aflCode: short(data.aflCode),
+    revision: short(data.revision),
     antennaHeightB: short(data.antennaHeightB),
     antennaModelB: short(data.antennaModelB),
   };

@@ -38,6 +38,8 @@ const EMPTY_BADGE = {
   networkGateway: '',
   oc: '',
   chave: '',
+  aflCode: '',
+  revision: '',
   antennaHeightB: '',
   antennaModelB: '',
   channels: [{ tx: '', rx: '', polarization: '' }],
@@ -50,7 +52,7 @@ const BADGE_FIELDS = [
   'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance', 'band',
   'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
   'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
-  'oc', 'chave', 'antennaHeightB', 'antennaModelB',
+  'oc', 'chave', 'aflCode', 'revision', 'antennaHeightB', 'antennaModelB',
 ];
 
 const PREDEFINED_LOGOS = {
@@ -1589,12 +1591,9 @@ function App() {
     if (!term) return badges;
     return badges.filter((badge) =>
       [
-        badge.site, badge.equipment, badge.ip, badge.gateway,
-        badge.breakerA, badge.breakerB, badge.operator, badge.notes,
-        badge.trib, badge.panelEthernet, badge.direction, badge.modulation,
-        badge.linkDistance, badge.band, badge.polarization, badge.channelTx, badge.channelRx,
-        badge.antennaHeight, badge.txPower, badge.cableLength, badge.rxPower,
-        badge.antennaModel, badge.azimuth, badge.networkGateway, badge.oc, badge.chave,
+        badge.aflCode, badge.revision, badge.site, badge.equipment, badge.manufacturer,
+        badge.operator, badge.band, badge.ip, badge.gateway, badge.oc, badge.chave,
+        badge.direction, badge.notes,
       ].some((value) => String(value || '').toLowerCase().includes(term))
     );
   }, [badges, query]);
@@ -1981,7 +1980,7 @@ function App() {
                 <input
                   type="search"
                   className="cds--search-input"
-                  placeholder="Buscar por site, OC, chave, IP ou operadora"
+                  placeholder="Buscar por AFL code, site, equipamento, fabricante, operadora ou banda"
                   aria-label="Buscar crachás"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -2010,10 +2009,12 @@ function App() {
             <table className="cds--data-table cds--data-table--zebra">
               <thead>
                 <tr>
+                  <th scope="col"><span className="cds--table-header-label">AFL Code</span></th>
                   <th scope="col"><span className="cds--table-header-label">Site / Equipamento</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Alimentação</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Rede</span></th>
-                  <th scope="col"><span className="cds--table-header-label">Atualizado em</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Fabricante</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Operadora</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Banda</span></th>
+                  <th scope="col"><span className="cds--table-header-label">Revisão</span></th>
                   <th scope="col" style={{ textAlign: 'right' }}>
                     <span className="cds--table-header-label">Ações</span>
                   </th>
@@ -2023,8 +2024,8 @@ function App() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, index) => (
                     <tr className="skeleton-row" key={'skeleton-' + index}>
-                      {Array.from({ length: 5 }).map((__, cell) => (
-                        <td key={cell}><div className="skeleton" style={{ width: cell === 0 ? '70%' : '55%' }} /></td>
+                      {Array.from({ length: 7 }).map((__, cell) => (
+                        <td key={cell}><div className="skeleton" style={{ width: cell === 1 ? '70%' : '55%' }} /></td>
                       ))}
                     </tr>
                   ))
@@ -2033,42 +2034,25 @@ function App() {
                 {!loading && filteredBadges.map((badge) => (
                   <tr key={badge.id}>
                     <td>
+                      <span className="mono">{badge.aflCode || '—'}</span>
+                    </td>
+                    <td>
                       <div className="cell-stack">
                         <strong>{badge.site || '—'}</strong>
-                        <span className="cell-muted">
-                          {badge.equipment || 'Microwave'}{badge.operator ? ' · ' + badge.operator : ''}
-                        </span>
-                        {badge.oc || badge.chave ? (
-                          <span className="cell-muted mono">
-                            {badge.oc ? 'OC: ' + badge.oc : ''}
-                            {badge.oc && badge.chave ? ' · ' : ''}
-                            {badge.chave ? 'CHAVE: ' + badge.chave : ''}
-                          </span>
-                        ) : null}
+                        <span className="cell-muted">{badge.equipment || 'Microwave'}</span>
                       </div>
                     </td>
                     <td>
-                      <div className="tag-pair">
-                        <span className="cds--tag cds--tag--cool-gray app-tag" title="Alimentação A">
-                          <span className="cds--tag__label">
-                            {(badge.viaA || 'A') + (badge.breakerA ? ' · ' + badge.breakerA : '')}
-                          </span>
-                        </span>
-                        <span className="cds--tag cds--tag--cool-gray app-tag" title="Alimentação B">
-                          <span className="cds--tag__label">
-                            {(badge.viaB || 'B') + (badge.breakerB ? ' · ' + badge.breakerB : '')}
-                          </span>
-                        </span>
-                      </div>
+                      <span>{badge.manufacturer || '—'}</span>
                     </td>
                     <td>
-                      <div className="cell-stack">
-                        <span className="mono">{badge.ip || '—'}</span>
-                        <span className="cell-muted">{badge.netmask || ''}</span>
-                      </div>
+                      <span>{badge.operator || '—'}</span>
                     </td>
                     <td>
-                      <span className="cell-muted">{formatDateTime(badge.updatedAt)}</span>
+                      <span>{badge.band || '—'}</span>
+                    </td>
+                    <td>
+                      <span className="mono">{badge.revision || '—'}</span>
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <RowActions
@@ -2226,9 +2210,27 @@ function App() {
           <section className="form-section">
             <h3 className="form-section__title">Controle interno</h3>
             <p className="form-section__hint">
-              Identificações administrativas. Estes campos não aparecem no crachá.
+              Identificações administrativas para controle e rastreio.
             </p>
             <div className="form-grid">
+              <Field
+                id="aflCode"
+                label="AFL Code"
+                mono
+                value={form.aflCode}
+                onChange={(value) => setField('aflCode', value)}
+                placeholder="Ex.: AFL-0001"
+                maxLength={100}
+              />
+              <Field
+                id="revision"
+                label="Revisão"
+                mono
+                value={form.revision}
+                onChange={(value) => setField('revision', value)}
+                placeholder="Ex.: Rev. 01"
+                maxLength={50}
+              />
               <Field
                 id="oc"
                 label="OC"
