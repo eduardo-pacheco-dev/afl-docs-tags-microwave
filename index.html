@@ -1,38 +1,32 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <base target="_top">
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <head>
+    <base target="_top" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#161616" />
+    <title>Crachás · Microwave</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/@carbon/styles@1.92.0/css/styles.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
 
-  <style>
-    <?!= include('styles') ?>
-  </style>
-</head>
-<body>
-  <div id="root">
-    <div class="boot-screen" role="status" aria-live="polite">
-      <div class="boot-spinner" aria-hidden="true"></div>
-      <p>Carregando crachás…</p>
+    <script src="https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot-screen" role="status" aria-live="polite">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <p>Carregando crachás…</p>
+      </div>
     </div>
-  </div>
+    <noscript>
+      <div class="noscript-message">Ative o JavaScript para utilizar o gerenciador de crachás.</div>
+    </noscript>
 
-  <noscript>
-    <div class="noscript-message">Ative o JavaScript para utilizar o gerenciador de crachás.</div>
-  </noscript>
-
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
-
-  <script type="text/babel" data-presets="react">
-    <?!= include('app') ?>
-  </script>
-</body>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

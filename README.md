@@ -4,7 +4,7 @@ Aplicação web para **criar, visualizar, editar, excluir e imprimir** crachás 
 identificação dos enlaces de microwave, com base no layout de campo da AFL
 Engenharia / Aviat / Vivo.
 
-- **Front-end:** React 18 + IBM Carbon Design System + IBM Plex (Sans e Mono)
+- **Front-end:** React 18 + Vite + IBM Carbon Design System + IBM Plex (Sans e Mono)
 - **Hospedagem:** Google Apps Script (Web App)
 - **Persistência:** Google Sheets
 - **Backend:** `Code.gs` (`google.script.run`)
@@ -13,13 +13,23 @@ Engenharia / Aviat / Vivo.
 
 ```
 .
-├── Code.gs            # Backend: CRUD, planilha, validação e setup
-├── index.html         # Shell HTML + CDNs (React, Babel, Carbon, Plex)
-├── styles.html        # Estilos complementares ao Carbon + layout do crachá
-├── app.html           # Aplicação React (JSX via Babel Standalone)
+├── src/
+│   ├── App.jsx        # Aplicação React (componentes e regras de tela)
+│   ├── main.jsx       # Entry point do React + importação do Carbon
+│   └── styles.css     # Estilos complementares ao Carbon + layout do crachá
+├── index.html         # Entrada do Vite (fontes, ExcelJS e #root)
+├── Code.gs            # Backend: CRUD, planilha, configurações e setup
 ├── appsscript.json    # Manifesto do projeto Apps Script
-└── .clasp.json        # Vínculo com o projeto Apps Script
+├── scripts/
+│   └── prepare-apps-script.mjs  # Copia backend para dist/
+├── vite.config.js
+├── package.json
+├── dist/              # Build gerado (não versionado)
+└── .clasp.json        # rootDir aponta para dist/
 ```
+
+O build usa `vite-plugin-singlefile`: React e o CSS oficial do Carbon são
+embutidos em um único `dist/index.html`, publicado no Apps Script.
 
 ## Campos do crachá
 
@@ -34,11 +44,11 @@ Os campos foram modelados a partir da imagem de referência:
 | Antena | Altura, Potência TX/RX, Comprimento do cabo, Modelo da antena, Azimute |
 | Alimentação redundante | Fonte A/B (`DC-48`), Via A/B (`VIA A` / `VIA B`), Disjuntor A/B (`DJC 01` / `DJC 02`) |
 | Rede | IP Local (`10.179.195.211`), IP Remoto (`10.179.195.210`), Máscara (`255.255.255.248`), Gateway (`10.179.195.209`) |
-| Controle interno | OC e CHAVE (não aparecem no crachá nem no Excel) |
+| Controle interno | OC, CHAVE, AFL Code e Revisão (não aparecem no crachá) |
 | Extra | Observações |
 
-O layout do crachá reproduz os três logos (Aviat, AFL Engenharia e Vivo), a
-tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
+O layout do crachá exibe os logos configurados (fabricante, integradora e
+operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 
 ## Implantação atual
 
@@ -46,7 +56,7 @@ tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede com três linhas.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 26 |
+| Versão | 28 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -57,14 +67,19 @@ atualize a implantação.
 
 ## Primeiro deploy
 
-Pré-requisitos: conta Google com acesso ao projeto Apps Script e
-[`clasp`](https://github.com/google/clasp) instalado.
+Pré-requisitos: conta Google com acesso ao projeto Apps Script,
+[`clasp`](https://github.com/google/clasp) e Node.js instalados.
 
 ```bash
+npm install
+npm run build
 npm install -g @google/clasp
 clasp login
 clasp push
 ```
+
+O `npm run build` gera `dist/index.html` e copia `Code.gs` e `appsscript.json`
+para `dist/`. O `.clasp.json` publica a partir de `dist/`.
 
 No editor do Apps Script:
 
@@ -154,6 +169,7 @@ Cada registro representa um enlace e gera **dois crachás**:
 A página **Configurações**, acessível pelo cabeçalho, permite definir:
 
 - **Empresas padrão:** fabricante, integradora e operadora usados em novos cadastros.
+- **Logos:** seleção de logos predefinidos ou envio de logos personalizados.
 - **Padrões do enlace:** banda e polarização iniciais.
 - **Largura do crachá:** de 5 a 13 cm, aplicada na tela, impressão e Excel.
 - **Planilha de dados:** link direto para o Google Sheets em uso.
@@ -164,19 +180,18 @@ existentes na prévia e na impressão.
 
 ## Interface
 
-- Listagem com busca por site, equipamento, IP, operadora, disjuntor,
-  TRIB, direção, modulação, antena e demais dados técnicos.
+- Listagem com busca, ordenação por coluna, paginação e página de detalhes.
 - Suporte a múltiplos canais, com inclusão e remoção de linhas no formulário;
   cada canal é refletido automaticamente no crachá, na prévia e no Excel.
 - Ações da linha em um **menu suspenso** acionado pelo ícone de três pontos:
-  visualizar/imprimir, editar, exportar Excel e excluir.
+  detalhes, visualizar/imprimir, editar, exportar Excel e excluir.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).
-- O crachá tem **10 cm de largura**, tanto na tela quanto na impressão, com
-  colunas e fontes ajustadas para manter a legibilidade nessa medida.
-- A exportação Excel é configurada para imprimir com **10 cm de largura** em
-  A4 retrato, usando margens laterais de 5,5 cm.
+- O crachá tem largura padrão de **10 cm**, configurável entre 5 e 13 cm, tanto
+  na tela quanto na impressão.
+- A exportação Excel usa a mesma largura configurada e imprime em A4 retrato
+  com margens laterais calculadas automaticamente.
 - O Excel tem **contorno externo contínuo** (linha de corte) e área de
   impressão definida exatamente de A1 até a última coluna/linha do crachá.
 - Confirmação antes de excluir e notificações de sucesso/erro.
@@ -184,26 +199,29 @@ existentes na prévia e na impressão.
 
 ## Desenvolvimento
 
-O front-end usa **Babel Standalone** no navegador para compilar o JSX. Isso
-mantém o projeto simples de publicar no Apps Script, sem etapa de build.
-
-Para alterar os logos, campos ou o layout do crachá, edite:
-
-- `app.html` → componente `BadgePreview` e formulário.
-- `styles.html` → classes `.badge-*`.
-
-Após alterações:
-
 ```bash
-clasp push
+npm install
+npm run dev      # Vite em modo desenvolvimento
+npm run build    # gera dist/index.html + backend
+npm run push     # build + clasp push
 ```
 
-E crie uma nova versão do deployment (**Gerenciar implantações → Editar →
-Nova versão**) para que a URL publicada passe a usar o código atualizado.
+Para alterar a interface, edite `src/App.jsx` e `src/styles.css`. O CSS oficial
+do Carbon é importado em `src/main.jsx` a partir de `@carbon/styles`; as fontes
+IBM Plex são carregadas no `index.html`.
+
+Para publicar uma nova versão:
+
+```bash
+npm run build
+clasp push --force
+clasp deploy -i <DEPLOYMENT_ID> -d "descrição da versão"
+```
 
 ## Observações
 
-- Os logos são representações tipográficas (wordmarks) de Aviat, AFL Engenharia
-  e Vivo, sem uso de arquivos de imagem externos.
-- O app precisa de acesso à internet no navegador para carregar React, Carbon,
-  IBM Plex e ExcelJS pelos CDNs (unpkg e Google Fonts).
+- Os logos podem ser selecionados entre opções predefinidas ou enviados como
+  imagens personalizadas nas configurações.
+- React e Carbon são empacotados no build; IBM Plex é carregada via Google Fonts
+  e ExcelJS via CDN. Se o CDN do ExcelJS estiver indisponível, a exportação cai
+  automaticamente para CSV.

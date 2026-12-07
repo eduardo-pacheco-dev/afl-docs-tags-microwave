@@ -1,3 +1,6 @@
+import React from 'react';
+import * as ReactDOM from 'react-dom';
+
 const { useEffect, useMemo, useRef, useState } = React;
 
 // ---------------------------------------------------------------------------
@@ -3265,4 +3268,4 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+export default App;

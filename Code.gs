@@ -88,22 +88,10 @@ const REQUIRED_FIELDS = ['site'];
 // ---------------------------------------------------------------------------
 
 function doGet() {
-  return HtmlService.createTemplateFromFile('index')
-    .evaluate()
+  return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('AFL Engenharia - Crachás · Microwave')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-}
-
-/**
- * Helper usado pelos templates HTML: <?!= include('app') ?>
- *
- * Usa getRawContent() para não submeter os parciais (JSX e CSS) à validação
- * de HTML do HtmlService. createHtmlOutputFromFile() tenta interpretar o
- * arquivo como um documento HTML e rejeita o JSX com "Conteúdo HTML inválido".
- */
-function include(filename) {
-  return HtmlService.createTemplateFromFile(filename).getRawContent();
 }
 
 // ---------------------------------------------------------------------------
