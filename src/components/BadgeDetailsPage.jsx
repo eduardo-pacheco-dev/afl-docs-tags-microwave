@@ -81,7 +81,8 @@ function BadgeDetailsPage({ badge, end, onChangeEnd, onBack, onEdit, onExport, o
               <DetailItem label="Altura da Antena A" value={badge.antennaHeight} />
               <DetailItem label="Modelo da Antena B" value={badge.antennaModelB} />
               <DetailItem label="Altura da Antena B" value={badge.antennaHeightB} />
-              <DetailItem label="Azimute" value={badge.azimuth} />
+              <DetailItem label="Azimute A" value={badge.azimuth} />
+              <DetailItem label="Azimute B" value={badge.azimuthB} />
               <DetailItem label="Gateway da Rede" value={badge.networkGateway} mono />
             </dl>
           </section>

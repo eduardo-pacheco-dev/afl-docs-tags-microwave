@@ -29,6 +29,7 @@ const EMPTY_BADGE = {
   rxPower: '',
   antennaModel: '',
   azimuth: '',
+  azimuthB: '',
   networkGateway: '',
   oc: '',
   chave: '',
@@ -46,7 +47,7 @@ const BADGE_FIELDS = [
   'trib', 'panelEthernet', 'direction', 'modulation', 'linkDistance', 'band',
   'polarization', 'channelTx', 'channelRx', 'antennaHeight', 'txPower',
   'cableLength', 'rxPower', 'antennaModel', 'azimuth', 'networkGateway',
-  'oc', 'chave', 'aflCode', 'revision', 'antennaHeightB', 'antennaModelB',
+  'oc', 'chave', 'aflCode', 'revision', 'antennaHeightB', 'antennaModelB', 'azimuthB',
 ];
 
 
@@ -215,6 +216,7 @@ function buildEndBadge(badge, end) {
       gateway: source.ip || '',
       antennaHeight: source.antennaHeightB || source.antennaHeight || '',
       antennaModel: source.antennaModelB || source.antennaModel || '',
+      azimuth: source.azimuthB || source.azimuth || '',
       channels: channels.map((channel) => ({
         ...channel,
         tx: channel.rx || '',

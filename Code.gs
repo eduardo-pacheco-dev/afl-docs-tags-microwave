@@ -79,6 +79,7 @@ const FIELDS = [
   { key: 'revision', label: 'Revisão', width: 100 },
   { key: 'antennaHeightB', label: 'Altura da Antena B', width: 150 },
   { key: 'antennaModelB', label: 'Modelo da Antena B', width: 210 },
+  { key: 'azimuthB', label: 'Azimute B', width: 110 },
 ];
 
 const REQUIRED_FIELDS = ['site'];
@@ -489,6 +490,7 @@ function normalizeBadge_(input) {
     rxPower: short(data.rxPower),
     antennaModel: short(data.antennaModel),
     azimuth: short(data.azimuth),
+    azimuthB: short(data.azimuthB),
     networkGateway: short(data.networkGateway),
     band: short(data.band),
     oc: short(data.oc),
@@ -567,6 +569,7 @@ function seedExample() {
     rxPower: '-38.12',
     antennaModel: 'PS-23000-41-06-DP-UHP',
     azimuth: '340.24',
+    azimuthB: '160.24',
     networkGateway: '10.179.195.209',
   });
 }

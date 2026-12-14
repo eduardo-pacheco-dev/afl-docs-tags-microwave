@@ -444,9 +444,9 @@ export function BadgeFormModal({
           </section>
 
           <section className="form-section">
-            <h3 className="form-section__title">Ponta B — antena</h3>
+            <h3 className="form-section__title">Ponta B — antena e azimute</h3>
             <p className="form-section__hint">
-              Preencha somente se a antena da Ponta B for diferente. Em branco, o crachá da Ponta B usa os dados da Ponta A.
+              Preencha somente se a antena ou o azimute da Ponta B forem diferentes. Em branco, o crachá da Ponta B usa os dados da Ponta A.
             </p>
             <div className="form-grid">
               <Field
@@ -464,6 +464,15 @@ export function BadgeFormModal({
                 onChange={(value) => onFieldChange('antennaModelB', value)}
                 placeholder="Ex.: PS-23000-41-06-DP-UHP"
                 maxLength={120}
+              />
+              <Field
+                id="azimuthB"
+                label="Azimute (Ponta B)"
+                mono
+                value={form.azimuthB}
+                onChange={(value) => onFieldChange('azimuthB', value)}
+                placeholder="Ex.: 160.24"
+                maxLength={30}
               />
             </div>
           </section>
