@@ -31,6 +31,22 @@ Engenharia / Aviat / Vivo.
 O build usa `vite-plugin-singlefile`: React e o CSS oficial do Carbon são
 embutidos em um único `dist/index.html`, publicado no Apps Script.
 
+## Arquitetura do front-end
+
+- `src/domain/` — regras de negócio puras: crachás, revisões, canais, validação
+  e configurações/logos.
+- `src/lib/` — integrações e serviços: `google.script.run`, formatação, Excel e
+  impressão.
+- `src/components/ui/` — componentes base reutilizáveis: `Icon`, `AppButton`,
+  `Field` e `Modal`.
+- `src/components/` — componentes de tela: `AppHeader`, `BadgePreview`,
+  `BadgeFormModal`, `BadgeDetailsPage`, `SettingsPage`, `LogoPicker`,
+  `RowActions`, `PreviewModal`, `DeleteBadgeModal` e `Toast`.
+- `src/App.jsx` — orquestração de estado, carregamento e ações da aplicação.
+
+Essa separação mantém as regras de negócio independentes de React e isola os
+componentes visuais das chamadas ao Apps Script.
+
 ## Campos do crachá
 
 Os campos foram modelados a partir da imagem de referência:
@@ -56,7 +72,7 @@ operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 28 |
+| Versão | 29 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
