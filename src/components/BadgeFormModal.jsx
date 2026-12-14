@@ -140,7 +140,7 @@ export function BadgeFormModal({
           <section className="form-section">
             <h3 className="form-section__title">Controle interno</h3>
             <p className="form-section__hint">
-              Identificações administrativas para controle e rastreio. Ao editar e salvar um crachá, a revisão é incrementada automaticamente (RevA, RevB, RevC...).
+              Identificações administrativas para controle e rastreio. Ao editar e salvar um crachá, a revisão é incrementada automaticamente (RevA, RevB, RevC...). O mesmo AFL Code pode ter vários crachás, desde que a banda seja diferente.
             </p>
             <div className="form-grid">
               <Field

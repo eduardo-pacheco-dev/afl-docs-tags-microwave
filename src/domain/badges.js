@@ -92,11 +92,15 @@ function nextRevisionValue(current) {
 
 function badgeVersionKey(badge) {
   const code = String((badge && badge.aflCode) || '').trim().toLowerCase();
-  if (code) return 'code:' + code;
+  const band = String((badge && badge.band) || '').trim().toLowerCase();
+
+  // O mesmo AFL Code pode originar crachás diferentes desde que a banda mude.
+  if (code) return 'code:' + code + '|band:' + band;
+
   const site = String((badge && badge.site) || '').trim().toLowerCase();
   const equipment = String((badge && badge.equipment) || '').trim().toLowerCase();
   const operator = String((badge && badge.operator) || '').trim().toLowerCase();
-  const fallback = [site, equipment, operator].join('|');
+  const fallback = [site, equipment, operator, band].join('|');
   if (fallback.replace(/\|/g, '').trim()) return 'fallback:' + fallback;
   return 'id:' + String((badge && badge.id) || '');
 }

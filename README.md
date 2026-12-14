@@ -72,7 +72,7 @@ operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 35 |
+| Versão | 36 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -141,6 +141,14 @@ estiver vazia.
   exposta diretamente.
 - O ID da planilha é armazenado em **Script Properties** e pode ser trocado com
   `setSpreadsheetId`.
+
+## AFL Code e bandas
+
+- O mesmo **AFL Code** pode ter vários crachás desde que a **banda** seja diferente.
+- O agrupamento de revisões usa **AFL Code + banda**, então cada combinação tem seu
+  próprio histórico e aparece separadamente na listagem.
+- Crachás com o mesmo AFL Code e a mesma banda são tratados como revisões do
+  mesmo registro.
 
 ## Ponta A e Ponta B
 
