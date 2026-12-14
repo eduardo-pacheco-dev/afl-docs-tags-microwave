@@ -51,52 +51,83 @@ function excelValueStyle(cell) {
   cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
 }
 
-function addBadgeBlock(worksheet, badge, startRow) {
+async function logoToPng(dataUrl) {
+  if (!dataUrl) return null;
+  try {
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const width = image.naturalWidth || 440;
+    const height = image.naturalHeight || 140;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+    return canvas.toDataURL('image/png');
+  } catch (error) {
+    return null;
+  }
+}
+
+async function prepareLogoImages(settings) {
+  return {
+    manufacturer: await logoToPng(settings && settings.manufacturerLogo),
+    integrator: await logoToPng(settings && settings.integratorLogo),
+    operator: await logoToPng(settings && settings.operatorLogo),
+  };
+}
+
+const LOGO_LAYOUT = [
+  { key: 'manufacturer', column: 0, width: 155 },
+  { key: 'integrator', column: 2, width: 145 },
+  { key: 'operator', column: 4, width: 120 },
+];
+
+function addBadgeBlock(worksheet, badge, startRow, workbook, logoImages) {
   const channels = Array.isArray(badge.channels) && badge.channels.length
     ? badge.channels
     : [{ tx: badge.channelTx || '', rx: badge.channelRx || '', polarization: badge.polarization || '' }];
 
   const topRow = startRow;
-  const companyRow = startRow + 1;
 
-  // Linha de logos.
-  worksheet.getCell(topRow, 1).value = 'Aviat';
-  worksheet.getCell(topRow, 3).value = 'AFL ENGENHARIA';
-  worksheet.getCell(topRow, 5).value = 'vivo';
+  // Linha de logos: usa as mesmas imagens da pré-visualização/impressão.
   worksheet.mergeCells(topRow, 1, topRow, 2);
   worksheet.mergeCells(topRow, 3, topRow, 4);
   worksheet.mergeCells(topRow, 5, topRow, 6);
 
-  worksheet.getCell(topRow, 1).font = { name: 'Arial', size: 16, bold: true, italic: true, color: { argb: 'FF5C9E31' } };
-  worksheet.getCell(topRow, 3).font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF0F3B66' } };
-  worksheet.getCell(topRow, 5).font = { name: 'Arial', size: 18, bold: true, italic: true, color: { argb: 'FF660099' } };
+  if (!logoImages || !logoImages.manufacturer) worksheet.getCell(topRow, 1).value = badge.manufacturer || 'Aviat';
+  if (!logoImages || !logoImages.integrator) worksheet.getCell(topRow, 3).value = badge.integrator || 'AFL Engenharia';
+  if (!logoImages || !logoImages.operator) worksheet.getCell(topRow, 5).value = badge.operator || 'Vivo';
+
+  worksheet.getCell(topRow, 1).font = { name: 'Arial', size: 15, bold: true, color: { argb: 'FF5C9E31' } };
+  worksheet.getCell(topRow, 3).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F3B66' } };
+  worksheet.getCell(topRow, 5).font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FF660099' } };
   [1, 3, 5].forEach((column) => {
     worksheet.getCell(topRow, column).alignment = { vertical: 'middle', horizontal: 'center' };
   });
 
-  // Linha de empresas.
-  worksheet.getCell(companyRow, 1).value = 'Fabricante: ' + (badge.manufacturer || '—') + '   ·   Integradora: ' + (badge.integrator || '—');
-  worksheet.getCell(companyRow, 4).value = 'Operadora: ' + (badge.operator || '—') +
-    (badge.endLabel ? '   ·   ' + badge.endLabel : '');
-  worksheet.mergeCells(companyRow, 1, companyRow, 3);
-  worksheet.mergeCells(companyRow, 4, companyRow, 6);
-
   for (let column = 1; column <= 6; column += 1) {
     worksheet.getCell(topRow, column).border = excelBorder();
-    worksheet.getCell(companyRow, column).border = excelBorder();
-  }
-
-  for (let column = 1; column <= 6; column += 1) {
-    const cell = worksheet.getCell(companyRow, column);
-    cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF555555' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F7F7' } };
-    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   }
 
   worksheet.getRow(topRow).height = 42;
-  worksheet.getRow(companyRow).height = 22;
 
-  let currentRow = startRow + 2;
+  if (workbook && logoImages) {
+    LOGO_LAYOUT.forEach((logo) => {
+      const png = logoImages[logo.key];
+      if (!png) return;
+      const imageId = workbook.addImage({
+        base64: png.split(',')[1],
+        extension: 'png',
+      });
+      worksheet.addImage(imageId, {
+        tl: { col: logo.column, row: startRow - 1 },
+        ext: { width: logo.width, height: Math.round(logo.width * 70 / 220) },
+      });
+    });
+  }
+
+  let currentRow = startRow + 1;
 
   const addRow = (cells, height) => {
     const rowNumber = currentRow;
@@ -216,8 +247,8 @@ function addBadgeBlock(worksheet, badge, startRow) {
   worksheet.getRow(spacerRow).height = 8;
 
   addRow([
-    { value: 'AFL ENGENHARIA', span: 3, kind: 'footer' },
-    { value: (badge.endLabel ? badge.endLabel + ' · ' : '') + 'AVIAT', span: 3, kind: 'footer' },
+    { value: badge.integrator || 'AFL ENGENHARIA', span: 3, kind: 'footer' },
+    { value: (badge.endLabel ? badge.endLabel + ' · ' : '') + (badge.site || 'MICROWAVE'), span: 3, kind: 'footer' },
   ]);
 
   // Contorno externo contínuo (linha de corte do crachá).
@@ -290,10 +321,12 @@ async function exportBadgeExcel(badge, settings) {
     { width: 24 }, { width: 22 }, { width: 16 }, { width: 20 }, { width: 16 }, { width: 19 },
   ];
 
-  const lastA = addBadgeBlock(worksheet, endA, 1);
+  const logoImages = await prepareLogoImages(settings);
+
+  const lastA = addBadgeBlock(worksheet, endA, 1, workbook, logoImages);
   worksheet.getRow(lastA + 1).height = 8;
   worksheet.getRow(lastA + 2).height = 8;
-  const lastB = addBadgeBlock(worksheet, endB, lastA + 3);
+  const lastB = addBadgeBlock(worksheet, endB, lastA + 3, workbook, logoImages);
   worksheet.pageSetup.printArea = 'A1:F' + lastB;
 
   const buffer = await workbook.xlsx.writeBuffer();

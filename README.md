@@ -72,7 +72,7 @@ operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 31 |
+| Versão | 32 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -161,9 +161,9 @@ Cada registro representa um enlace e gera **dois crachás**:
 ## Exportação para Excel
 
 - **Crachá individual:** ícone de download em cada linha exporta um `.xlsx`
-  com **Ponta A e Ponta B na mesma aba**, em formato técnico, com bordas,
-  células mescladas, logos, alimentação redundante, todos os canais e dados
-  de enlace/antena/rede.
+  com **Ponta A e Ponta B na mesma aba**, usando os **mesmos logos e a mesma
+  estrutura visual da prévia/impressão**, com bordas, células mescladas,
+  alimentação redundante, canais e dados de enlace/antena/rede.
 - **Pré-visualização:** botão **Exportar Excel** no modal gera o mesmo crachá
   individual.
 - A geração usa a biblioteca **ExcelJS** no navegador, que grava estilos reais
