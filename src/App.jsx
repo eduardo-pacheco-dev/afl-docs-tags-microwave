@@ -33,7 +33,6 @@ import { LogoInlinePicker } from './components/LogoPicker.jsx';
 import { BadgeDetailsPage } from './components/BadgeDetailsPage.jsx';
 import { SettingsPage } from './components/SettingsPage.jsx';
 import { BadgeFormModal } from './components/BadgeFormModal.jsx';
-import { AppHeader } from './components/AppHeader.jsx';
 import { PreviewModal } from './components/PreviewModal.jsx';
 import { DeleteBadgeModal } from './components/DeleteBadgeModal.jsx';
 import { Toast } from './components/Toast.jsx';
@@ -485,8 +484,6 @@ function App() {
 
   return (
     <React.Fragment>
-      <AppHeader />
-
       {view === 'settings' ? (
         <SettingsPage
           draft={settingsDraft}

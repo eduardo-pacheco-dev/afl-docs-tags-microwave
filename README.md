@@ -39,9 +39,9 @@ embutidos em um único `dist/index.html`, publicado no Apps Script.
   impressão.
 - `src/components/ui/` — componentes base reutilizáveis: `Icon`, `AppButton`,
   `Field` e `Modal`.
-- `src/components/` — componentes de tela: `AppHeader`, `BadgePreview`,
-  `BadgeFormModal`, `BadgeDetailsPage`, `SettingsPage`, `LogoPicker`,
-  `RowActions`, `PreviewModal`, `DeleteBadgeModal` e `Toast`.
+- `src/components/` — componentes de tela: `BadgePreview`, `BadgeFormModal`,
+  `BadgeDetailsPage`, `SettingsPage`, `LogoPicker`, `RowActions`,
+  `PreviewModal`, `DeleteBadgeModal` e `Toast`.
 - `src/App.jsx` — orquestração de estado, carregamento e ações da aplicação.
 
 Essa separação mantém as regras de negócio independentes de React e isola os
@@ -72,7 +72,7 @@ operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 30 |
+| Versão | 31 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
