@@ -485,10 +485,7 @@ function App() {
 
   return (
     <React.Fragment>
-      <AppHeader
-        view={view}
-        onToggleSettings={() => setView(view === 'settings' ? 'badges' : 'settings')}
-      />
+      <AppHeader />
 
       {view === 'settings' ? (
         <SettingsPage
@@ -526,7 +523,18 @@ function App() {
       <main className="page">
         <section className="page-heading">
           <div>
-            <h1>Crachás de identificação</h1>
+            <div className="page-title-row">
+              <h1>Crachás de identificação</h1>
+              <button
+                type="button"
+                className="page-title__settings"
+                title="Configurações"
+                aria-label="Abrir configurações"
+                onClick={() => setView('settings')}
+              >
+                <Icon name="gear" size={24} />
+              </button>
+            </div>
             <p className="page-description">
               Cadastre, edite e imprima as tags dos enlaces de microwave. Os dados são
               persistidos automaticamente.
