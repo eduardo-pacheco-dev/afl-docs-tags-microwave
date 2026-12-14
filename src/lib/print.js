@@ -27,6 +27,7 @@ function printBadge(badge, settings, elementId = 'badge-print') {
     'html,body{margin:0;background:#fff}' +
     'body{padding:0;font-family:"IBM Plex Sans",sans-serif}' +
     '.badge-canvas{max-width:' + badgeWidth + ';width:' + badgeWidth + ';border:1px solid #000}' +
+    '@media print{html,body{visibility:visible!important}body *{visibility:visible!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body>' +
     node.outerHTML +
@@ -80,6 +81,7 @@ function printBothBadges(settings) {
     'body{font-family:"IBM Plex Sans",sans-serif}' +
     '.badges-row{display:flex;gap:1cm;align-items:flex-start}' +
     '.badge-canvas{max-width:' + badgeWidth + ';width:' + badgeWidth + ';border:1px solid #000}' +
+    '@media print{html,body{visibility:visible!important}body *{visibility:visible!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}' +
     '@page{size:A4 landscape;margin:10mm}' +
     '</style></head><body><div class="badges-row">' +
     nodes.map((node) => node.outerHTML).join('') +
