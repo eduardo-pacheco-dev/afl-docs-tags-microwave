@@ -63,7 +63,11 @@ async function logoToPng(dataUrl) {
     canvas.width = width;
     canvas.height = height;
     canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-    return canvas.toDataURL('image/png');
+    return {
+      png: canvas.toDataURL('image/png'),
+      width,
+      height,
+    };
   } catch (error) {
     return null;
   }
@@ -77,11 +81,18 @@ async function prepareLogoImages(settings) {
   };
 }
 
+const BADGE_COLUMN_WIDTHS = [24, 22, 16, 20, 16, 19];
 const LOGO_LAYOUT = [
-  { key: 'manufacturer', column: 0, width: 155 },
-  { key: 'integrator', column: 2, width: 145 },
-  { key: 'operator', column: 4, width: 120 },
+  { key: 'manufacturer', column: 0, maxWidth: 155 },
+  { key: 'integrator', column: 2, maxWidth: 145 },
+  { key: 'operator', column: 4, maxWidth: 120 },
 ];
+
+function columnPixelWidth(charWidth) {
+  return Math.round(charWidth * 7);
+}
+
+const EMU_PER_PX = 9525;
 
 function addBadgeBlock(worksheet, badge, startRow, workbook, logoImages) {
   const channels = Array.isArray(badge.channels) && badge.channels.length
@@ -95,9 +106,10 @@ function addBadgeBlock(worksheet, badge, startRow, workbook, logoImages) {
   worksheet.mergeCells(topRow, 3, topRow, 4);
   worksheet.mergeCells(topRow, 5, topRow, 6);
 
-  if (!logoImages || !logoImages.manufacturer) worksheet.getCell(topRow, 1).value = badge.manufacturer || 'Aviat';
-  if (!logoImages || !logoImages.integrator) worksheet.getCell(topRow, 3).value = badge.integrator || 'AFL Engenharia';
-  if (!logoImages || !logoImages.operator) worksheet.getCell(topRow, 5).value = badge.operator || 'Vivo';
+  const hasLogo = (key) => Boolean(logoImages && logoImages[key] && logoImages[key].png);
+  if (!hasLogo('manufacturer')) worksheet.getCell(topRow, 1).value = badge.manufacturer || 'Aviat';
+  if (!hasLogo('integrator')) worksheet.getCell(topRow, 3).value = badge.integrator || 'AFL Engenharia';
+  if (!hasLogo('operator')) worksheet.getCell(topRow, 5).value = badge.operator || 'Vivo';
 
   worksheet.getCell(topRow, 1).font = { name: 'Arial', size: 15, bold: true, color: { argb: 'FF5C9E31' } };
   worksheet.getCell(topRow, 3).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FF0F3B66' } };
@@ -114,15 +126,32 @@ function addBadgeBlock(worksheet, badge, startRow, workbook, logoImages) {
 
   if (workbook && logoImages) {
     LOGO_LAYOUT.forEach((logo) => {
-      const png = logoImages[logo.key];
-      if (!png) return;
+      const info = logoImages[logo.key];
+      if (!info || !info.png) return;
+
+      const firstColumnPx = columnPixelWidth(BADGE_COLUMN_WIDTHS[logo.column]);
+      const mergedWidthPx = firstColumnPx + columnPixelWidth(BADGE_COLUMN_WIDTHS[logo.column + 1]);
+      const rowHeightPx = 56; // 42 pt
+
+      let width = Math.min(logo.maxWidth, mergedWidthPx);
+      let height = width * (info.height / info.width);
+      if (height > rowHeightPx - 4) {
+        height = rowHeightPx - 4;
+        width = height * (info.width / info.height);
+      }
+
       const imageId = workbook.addImage({
-        base64: png.split(',')[1],
+        base64: info.png.split(',')[1],
         extension: 'png',
       });
       worksheet.addImage(imageId, {
-        tl: { col: logo.column, row: startRow - 1 },
-        ext: { width: logo.width, height: Math.round(logo.width * 70 / 220) },
+        tl: {
+          nativeCol: logo.column,
+          nativeColOff: Math.round(((mergedWidthPx - width) / 2) * EMU_PER_PX),
+          nativeRow: startRow - 1,
+          nativeRowOff: Math.round(((rowHeightPx - height) / 2) * EMU_PER_PX),
+        },
+        ext: { width, height },
       });
     });
   }
@@ -317,9 +346,7 @@ async function exportBadgeExcel(badge, settings) {
     },
   });
 
-  worksheet.columns = [
-    { width: 24 }, { width: 22 }, { width: 16 }, { width: 20 }, { width: 16 }, { width: 19 },
-  ];
+  worksheet.columns = BADGE_COLUMN_WIDTHS.map((width) => ({ width }));
 
   const logoImages = await prepareLogoImages(settings);
 
