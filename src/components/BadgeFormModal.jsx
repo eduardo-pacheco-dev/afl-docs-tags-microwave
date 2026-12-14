@@ -10,6 +10,7 @@ import { nextRevisionValue } from '../domain/badges.js';
 export function BadgeFormModal({
   open,
   editing,
+  duplicating,
   form,
   formErrors,
   formAlert,
@@ -30,7 +31,7 @@ export function BadgeFormModal({
   return (
       <Modal
         open={open}
-        title={editing ? 'Editar crachá (gera nova revisão)' : 'Novo crachá'}
+        title={editing ? 'Editar crachá (gera nova revisão)' : duplicating ? 'Duplicar crachá' : 'Novo crachá'}
         label="Identificação de campo"
         onClose={onClose}
         className="badge-form-modal"
@@ -40,7 +41,7 @@ export function BadgeFormModal({
               Cancelar
             </button>
             <button type="submit" form="badge-form" className="cds--btn cds--btn--primary" disabled={saving}>
-              {saving ? 'Salvando…' : editing ? 'Salvar como nova revisão' : 'Criar crachá'}
+              {saving ? 'Salvando…' : editing ? 'Salvar como nova revisão' : duplicating ? 'Criar duplicata' : 'Criar crachá'}
             </button>
           </React.Fragment>
         }
@@ -53,6 +54,19 @@ export function BadgeFormModal({
                 <div className="cds--inline-notification__text-wrapper">
                   <p className="cds--inline-notification__title">Não foi possível salvar</p>
                   <div className="cds--inline-notification__subtitle">{formAlert}</div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {duplicating ? (
+            <div className="cds--inline-notification cds--inline-notification--info form-alert" role="status">
+              <div className="cds--inline-notification__details">
+                <div className="cds--inline-notification__text-wrapper">
+                  <p className="cds--inline-notification__title">Duplicando crachá</p>
+                  <div className="cds--inline-notification__subtitle">
+                    Altere a banda para criar um novo crachá com o mesmo AFL Code.
+                  </div>
                 </div>
               </div>
             </div>
@@ -320,6 +334,8 @@ export function BadgeFormModal({
                 value={form.band}
                 onChange={(value) => onFieldChange('band', value)}
                 placeholder="Ex.: 15 GHz"
+                error={formErrors && formErrors.band}
+                help={duplicating ? 'Obrigatório informar uma banda diferente da original.' : undefined}
                 maxLength={50}
               />
               <Field

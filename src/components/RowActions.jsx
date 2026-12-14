@@ -6,7 +6,7 @@ import { Icon } from './ui/Icon.jsx';
 // Ações da linha (menu suspenso)
 // ---------------------------------------------------------------------------
 
-function RowActions({ badge, onView, onDetails, onEdit, onExport, onDelete }) {
+function RowActions({ badge, onView, onDetails, onEdit, onDuplicate, onExport, onDelete }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef(null);
@@ -105,6 +105,10 @@ function RowActions({ badge, onView, onDetails, onEdit, onExport, onDelete }) {
           <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onEdit(badge))}>
             <Icon name="edit" size={16} />
             <span>Editar</span>
+          </button>
+          <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onDuplicate(badge))}>
+            <Icon name="copy" size={16} />
+            <span>Duplicar</span>
           </button>
           <button type="button" role="menuitem" className="row-menu__item" onClick={() => run(() => onExport(badge))}>
             <Icon name="download" size={16} />

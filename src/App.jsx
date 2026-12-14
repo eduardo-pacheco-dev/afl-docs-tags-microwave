@@ -57,6 +57,7 @@ function App() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [duplicateSource, setDuplicateSource] = useState(null);
   const [form, setForm] = useState(() => ({
     ...EMPTY_BADGE,
     channels: [{ tx: '', rx: '', polarization: '' }],
@@ -168,6 +169,7 @@ function App() {
 
   function openCreate() {
     setEditing(null);
+    setDuplicateSource(null);
     setEditEnd('A');
     setForm({
       ...EMPTY_BADGE,
@@ -195,11 +197,32 @@ function App() {
 
   function openEdit(badge) {
     setEditing(badge);
+    setDuplicateSource(null);
     setEditEnd('A');
     const nextForm = toFormValues(badge);
     // A revisão exibida é a atual; ao salvar, o sistema gera automaticamente a próxima.
     nextForm.revision = normalizeRevision(badge.revision) || 'RevA';
     setForm(nextForm);
+    setFormLogos({
+      manufacturerLogo: settings.manufacturerLogo || DEFAULT_SETTINGS.manufacturerLogo,
+      integratorLogo: settings.integratorLogo || DEFAULT_SETTINGS.integratorLogo,
+      operatorLogo: settings.operatorLogo || DEFAULT_SETTINGS.operatorLogo,
+    });
+    setFormErrors({});
+    setFormAlert('');
+    setFormOpen(true);
+  }
+
+  function openDuplicate(badge) {
+    setEditing(null);
+    setDuplicateSource(badge);
+    setEditEnd('A');
+
+    const copied = toFormValues(badge);
+    copied.band = '';
+    copied.revision = 'RevA';
+    setForm(copied);
+
     setFormLogos({
       manufacturerLogo: settings.manufacturerLogo || DEFAULT_SETTINGS.manufacturerLogo,
       integratorLogo: settings.integratorLogo || DEFAULT_SETTINGS.integratorLogo,
@@ -355,6 +378,7 @@ function App() {
   function closeForm() {
     if (saving) return;
     setFormOpen(false);
+    setDuplicateSource(null);
     setFormAlert('');
   }
 
@@ -401,13 +425,33 @@ function App() {
   async function saveBadge(event) {
     if (event) event.preventDefault();
     const errors = validateForm(form);
+
+    if (duplicateSource) {
+      const sourceBand = String(duplicateSource.band || '').trim().toLowerCase();
+      const band = String(form.band || '').trim();
+      if (!band) {
+        errors.band = 'Informe a banda da duplicata.';
+      } else if (band.toLowerCase() === sourceBand) {
+        errors.band = 'A banda deve ser diferente da original.';
+      }
+    }
+
     setFormErrors(errors);
     setFormAlert('');
     if (Object.keys(errors).length) return;
 
     setSaving(true);
     try {
-      if (editing) {
+      if (duplicateSource) {
+        await gsRun('createBadge', { ...form, revision: 'RevA' });
+        setFormOpen(false);
+        setDuplicateSource(null);
+        setToast({
+          kind: 'success',
+          title: 'Crachá duplicado',
+          message: (form.aflCode || form.site || 'Crachá') + ' criado com a banda ' + form.band + '.',
+        });
+      } else if (editing) {
         const nextRevision = getNextRevisionForBadge(badges, { ...editing, ...form });
         const newPayload = { ...form, revision: nextRevision };
 
@@ -681,6 +725,7 @@ function App() {
                         onView={openPreview}
                         onDetails={openDetails}
                         onEdit={openEdit}
+                        onDuplicate={openDuplicate}
                         onExport={handleExportBadge}
                         onDelete={setDeleting}
                       />
@@ -778,6 +823,7 @@ function App() {
       <BadgeFormModal
         open={formOpen}
         editing={editing}
+        duplicating={Boolean(duplicateSource)}
         form={form}
         formErrors={formErrors}
         formAlert={formAlert}

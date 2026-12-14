@@ -73,6 +73,9 @@ const ICONS = {
       <circle cx="16" cy="24" r="2" />
     </g>
   ),
+  copy: (
+    <path d="M25 8H12a2 2 0 0 0-2 2v3H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3h3a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-5 20H7V15h6v2h7v11zm0-13h-5v-2h5zm5 4h-3V13H12v-3h13z" />
+  ),
   settings: (
     <g>
       <path d="M4 9h9v2H4zM19 9h9v2h-9z" />

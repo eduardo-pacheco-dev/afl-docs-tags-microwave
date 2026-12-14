@@ -72,7 +72,7 @@ operadora), a tabela de alimentação `DC-48 | VIA | DJC` e a tabela de rede.
 | --- | --- |
 | URL | https://script.google.com/macros/s/AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY/exec |
 | Deployment ID | `AKfycbwOrtjx-TeBRnebJnpklIjqxQ4pAeArRU22u68ekqkaY2aTQcF75H68m18LYoLULQY` |
-| Versão | 36 |
+| Versão | 37 |
 | Executar como | proprietário que realizou o deploy |
 | Acesso | somente o proprietário (`MYSELF`) |
 
@@ -142,6 +142,14 @@ estiver vazia.
 - O ID da planilha é armazenado em **Script Properties** e pode ser trocado com
   `setSpreadsheetId`.
 
+## Duplicar crachá
+
+- A opção **Duplicar** no menu de ações copia todos os dados do crachá.
+- A banda é limpa no formulário e precisa ser preenchida com um valor
+  **diferente da original** antes de salvar.
+- A duplicata é criada como um novo crachá (`RevA`), mantendo o mesmo AFL Code
+  quando a banda muda.
+
 ## AFL Code e bandas
 
 - O mesmo **AFL Code** pode ter vários crachás desde que a **banda** seja diferente.
@@ -208,7 +216,7 @@ existentes na prévia e na impressão.
 - Suporte a múltiplos canais, com inclusão e remoção de linhas no formulário;
   cada canal é refletido automaticamente no crachá, na prévia e no Excel.
 - Ações da linha em um **menu suspenso** acionado pelo ícone de três pontos:
-  detalhes, visualizar/imprimir, editar, exportar Excel e excluir.
+  detalhes, visualizar/imprimir, editar, duplicar, exportar Excel e excluir.
 - Modal de criação/edição com validação de campos obrigatórios e IPv4.
 - Pré-visualização fiel ao crachá técnico, com cabeçalho de empresas, enlace,
   alimentação, RF e rede, além do botão **Imprimir** (A4 paisagem).
